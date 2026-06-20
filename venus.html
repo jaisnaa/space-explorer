@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Venus — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #0f0d18;
+      --card:      #14111f;
+      --border:    #2a1f3a;
+      --accent:    #f59e0b;
+      --accent2:   #fbbf24;
+      --venus:     #e8c46a;
+      --venus2:    #f4a030;
+      --text:      #f0ead8;
+      --muted:     #a89880;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Exo 2', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── BACK BUTTON (fixed, always on top) ── */
+    .back-btn {
+      position: fixed; top: 1rem; left: 1.5rem; z-index: 200;
+      display: inline-flex; align-items: center; gap: .45rem;
+      font-family: 'Orbitron', sans-serif; font-size: .72rem; letter-spacing: .08em;
+      color: var(--accent); text-decoration: none;
+      border: 1px solid var(--accent); border-radius: 6px;
+      padding: .45rem 1rem; transition: background .2s, color .2s;
+      background: rgba(10,8,15,.92);
+      backdrop-filter: blur(14px);
+      white-space: nowrap;
+    }
+    .back-btn:hover { background: var(--accent); color: #fff; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0.9rem 2rem;
+      background: rgba(10,8,15,.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .logo {
+      font-family: 'Orbitron', sans-serif; font-size: .9rem; font-weight: 700;
+      color: var(--text); text-decoration: none;
+    }
+    nav .logo span { color: var(--accent); }
+    nav .nav-spacer { display: none; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 3rem;
+      padding: 7rem 5vw 4rem;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 60% at 70% 50%, rgba(244,160,48,.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-text { position: relative; z-index: 1; }
+    .planet-label {
+      font-family: 'Orbitron', sans-serif; font-size: .7rem;
+      letter-spacing: .25em; color: var(--venus2);
+      text-transform: uppercase; margin-bottom: .75rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .planet-label::before { content: ''; width: 24px; height: 1px; background: var(--venus2); }
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 5.5rem);
+      font-weight: 900; line-height: 1.05;
+      background: linear-gradient(135deg, #f0dfa0 20%, var(--venus2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1.25rem;
+    }
+    .tagline {
+      font-size: 1.15rem; font-weight: 300;
+      color: var(--muted); line-height: 1.7;
+      max-width: 480px; margin-bottom: 2rem;
+    }
+    .hero-badges { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .badge {
+      font-family: 'Orbitron', sans-serif; font-size: .65rem;
+      letter-spacing: .1em; padding: .35rem .9rem;
+      border-radius: 20px; border: 1px solid;
+    }
+    .badge-rocky    { border-color: #c08840; color: #d4a060; background: rgba(192,136,64,.08); }
+    .badge-inner    { border-color: #8060a0; color: #a080c0; background: rgba(128,96,160,.08); }
+    .badge-hottest  { border-color: #e04020; color: #f06040; background: rgba(224,64,32,.08); }
+
+    /* ── 3-D CANVAS ── */
+    .canvas-wrap {
+      position: relative; display: flex;
+      justify-content: center; align-items: center;
+    }
+    #venus-canvas {
+      width: 100% !important; max-width: 520px;
+      height: auto !important; aspect-ratio: 1;
+      cursor: grab; border-radius: 50%;
+      filter: drop-shadow(0 0 70px rgba(244,160,48,.4));
+    }
+    #venus-canvas:active { cursor: grabbing; }
+    .canvas-hint {
+      position: absolute; bottom: -2rem; left: 50%; transform: translateX(-50%);
+      font-size: .7rem; color: var(--muted); letter-spacing: .1em;
+      display: flex; align-items: center; gap: .35rem;
+      animation: fadeHint 3s ease 2s forwards;
+      opacity: 1;
+    }
+    @keyframes fadeHint { to { opacity: 0; } }
+    .hint-icon { font-size: .9rem; }
+
+    /* ── SCROLL INDICATOR ── */
+    .scroll-cue {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: .4rem;
+      color: var(--muted); font-size: .65rem; letter-spacing: .15em;
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(6px); }
+    }
+    .scroll-cue svg { opacity: .5; }
+
+    /* ── SECTION SHARED ── */
+    section { padding: 5rem 5vw; }
+    .section-label {
+      font-family: 'Orbitron', sans-serif; font-size: .65rem;
+      letter-spacing: .25em; color: var(--accent); text-transform: uppercase;
+      margin-bottom: .6rem;
+    }
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 700;
+      color: var(--text); margin-bottom: 2.5rem;
+    }
+    .divider {
+      width: 48px; height: 2px;
+      background: linear-gradient(90deg, var(--venus2), transparent);
+      margin-bottom: 2.5rem;
+    }
+
+    /* ── QUICK STATS ── */
+    .quick-stats {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 2.5rem 5vw;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden;
+    }
+    .stat-card {
+      background: var(--card);
+      padding: 1.5rem 1.25rem;
+      transition: background .2s;
+    }
+    .stat-card:hover { background: #1c1428; }
+    .stat-label {
+      font-family: 'Orbitron', sans-serif; font-size: .6rem;
+      letter-spacing: .15em; color: var(--muted); text-transform: uppercase;
+      margin-bottom: .5rem;
+    }
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.25rem; font-weight: 700;
+      color: var(--venus2);
+    }
+    .stat-unit {
+      font-family: 'Exo 2', sans-serif;
+      font-size: .7rem; color: var(--muted); margin-top: .2rem;
+    }
+
+    /* ── OVERVIEW ── */
+    .overview-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 3rem; align-items: start;
+    }
+    .overview-text p {
+      color: var(--muted); line-height: 1.85; font-size: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .overview-text p:last-child { margin-bottom: 0; }
+
+    /* ── ATMOSPHERE BOX ── */
+    .atmo-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.75rem;
+    }
+    .atmo-title {
+      font-family: 'Orbitron', sans-serif; font-size: .75rem;
+      letter-spacing: .15em; color: var(--venus2);
+      margin-bottom: 1.2rem; text-transform: uppercase;
+    }
+    .atmo-bar-wrap { margin-bottom: 1rem; }
+    .atmo-bar-label {
+      display: flex; justify-content: space-between;
+      font-size: .8rem; color: var(--muted); margin-bottom: .35rem;
+    }
+    .atmo-bar-bg {
+      height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+    }
+    .atmo-bar-fill {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, var(--venus2), var(--accent2));
+      transition: width 1.2s cubic-bezier(.22,.61,.36,1);
+    }
+    .atmo-note {
+      font-size: .8rem; color: var(--muted); line-height: 1.6;
+      margin-top: 1rem; padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── GREENHOUSE SECTION ── */
+    .greenhouse-section { background: var(--surface); }
+    .greenhouse-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+      align-items: start;
+    }
+    .greenhouse-text p {
+      color: var(--muted); line-height: 1.85; font-size: 1rem; margin-bottom: 1.2rem;
+    }
+    .greenhouse-text p:last-child { margin-bottom: 0; }
+    .greenhouse-diagram {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.75rem;
+    }
+    .gh-step {
+      display: flex; gap: 1rem; align-items: flex-start;
+      margin-bottom: 1.4rem; position: relative;
+    }
+    .gh-step:last-child { margin-bottom: 0; }
+    .gh-step::after {
+      content: '↓';
+      position: absolute; left: 1.1rem; bottom: -1.2rem;
+      color: var(--venus2); font-size: .9rem; opacity: .5;
+    }
+    .gh-step:last-child::after { display: none; }
+    .gh-icon {
+      font-size: 1.4rem; flex-shrink: 0;
+      width: 2.4rem; text-align: center;
+    }
+    .gh-label {
+      font-family: 'Orbitron', sans-serif; font-size: .7rem;
+      letter-spacing: .08em; color: var(--venus2); margin-bottom: .25rem;
+    }
+    .gh-desc { font-size: .85rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── TEMPERATURE SECTION ── */
+    .temp-section { }
+    .temp-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+    }
+    .temp-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 2rem 1.5rem;
+      text-align: center; position: relative; overflow: hidden;
+    }
+    .temp-card::before {
+      content: ''; position: absolute; inset: 0; opacity: .04;
+      background: radial-gradient(circle at 50% 0%, var(--accent) 0%, transparent 70%);
+    }
+    .temp-card.hot::before  { background: radial-gradient(circle at 50% 0%, #ff5522 0%, transparent 70%); opacity: .07; }
+    .temp-card.cold::before { background: radial-gradient(circle at 50% 100%, #44aaff 0%, transparent 70%); opacity: .04; }
+    .temp-icon { font-size: 2rem; margin-bottom: .75rem; }
+    .temp-label {
+      font-family: 'Orbitron', sans-serif; font-size: .65rem;
+      letter-spacing: .15em; color: var(--muted);
+      text-transform: uppercase; margin-bottom: .5rem;
+    }
+    .temp-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem; font-weight: 900;
+    }
+    .hot  .temp-val { color: #ff6633; }
+    .avg  .temp-val { color: var(--venus2); }
+    .cold .temp-val { color: #aaddff; }
+    .temp-desc { font-size: .8rem; color: var(--muted); margin-top: .5rem; line-height: 1.5; }
+
+    /* ── PHASES SECTION ── */
+    .phases-section { background: var(--surface); }
+    .phases-intro {
+      color: var(--muted); line-height: 1.85; font-size: 1rem;
+      max-width: 720px; margin-bottom: 2.5rem;
+    }
+    .phases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.25rem;
+    }
+    .phase-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.5rem;
+      text-align: center;
+      transition: border-color .2s, transform .2s;
+    }
+    .phase-card:hover { border-color: var(--venus2); transform: translateY(-3px); }
+    .phase-svg { margin: 0 auto 1rem; display: block; }
+    .phase-name {
+      font-family: 'Orbitron', sans-serif; font-size: .78rem;
+      font-weight: 700; color: var(--text); margin-bottom: .4rem;
+    }
+    .phase-desc { font-size: .8rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── EXPLORATION TIMELINE ── */
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, var(--venus2) 0%, var(--accent) 60%, transparent 100%);
+    }
+    .tl-item {
+      position: relative; margin-bottom: 2.5rem;
+      padding-left: 1.5rem;
+    }
+    .tl-item:last-child { margin-bottom: 0; }
+    .tl-dot {
+      position: absolute; left: -2rem; top: .35rem;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--venus2);
+      border: 3px solid var(--bg);
+      box-shadow: 0 0 0 1px var(--venus2);
+    }
+    .tl-year {
+      font-family: 'Orbitron', sans-serif; font-size: .7rem;
+      color: var(--venus2); letter-spacing: .1em; margin-bottom: .25rem;
+    }
+    .tl-mission {
+      font-family: 'Orbitron', sans-serif; font-size: .95rem;
+      font-weight: 700; color: var(--text); margin-bottom: .4rem;
+    }
+    .tl-desc { font-size: .9rem; color: var(--muted); line-height: 1.65; }
+
+    /* ── COMPARISON ── */
+    .compare-section { background: var(--surface); }
+    .compare-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;
+    }
+    .compare-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.75rem;
+    }
+    .compare-planet-name {
+      font-family: 'Orbitron', sans-serif; font-size: .95rem;
+      font-weight: 700; margin-bottom: 1.25rem;
+    }
+    .compare-planet-name.venus-name { color: var(--venus2); }
+    .compare-planet-name.earth-name { color: #4fc3f7; }
+    .compare-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: .6rem 0; border-bottom: 1px solid var(--border);
+      font-size: .85rem;
+    }
+    .compare-row:last-child { border-bottom: none; }
+    .compare-row-label { color: var(--muted); }
+    .compare-row-val   { font-weight: 600; color: var(--text); }
+
+    /* ── FUN FACTS ── */
+    .facts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+    .fact-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.5rem;
+      display: flex; gap: 1rem; align-items: flex-start;
+      transition: border-color .2s, transform .2s;
+    }
+    .fact-card:hover { border-color: var(--venus2); transform: translateY(-3px); }
+    .fact-num {
+      font-family: 'Orbitron', sans-serif; font-size: 1.4rem; font-weight: 900;
+      color: var(--venus2); opacity: .4; line-height: 1; flex-shrink: 0;
+      min-width: 2rem;
+    }
+    .fact-text { font-size: .9rem; color: var(--muted); line-height: 1.7; }
+    .fact-text strong { color: var(--text); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 5vw;
+      display: flex; flex-direction: column; align-items: center; gap: 1rem;
+      text-align: center;
+    }
+    .footer-logo {
+      font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700;
+    }
+    .footer-logo span { color: var(--accent); }
+    .footer-links { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+    .footer-links a {
+      font-family: 'Orbitron', sans-serif; font-size: .65rem;
+      letter-spacing: .1em; color: var(--muted); text-decoration: none;
+      transition: color .2s;
+    }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-copy { font-size: .8rem; color: var(--muted); opacity: .6; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 6rem; }
+      #venus-canvas { max-width: 320px; }
+      .overview-grid      { grid-template-columns: 1fr; }
+      .temp-grid          { grid-template-columns: 1fr; }
+      .compare-grid       { grid-template-columns: 1fr; }
+      .greenhouse-grid    { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- BACK BUTTON (standalone, always visible) -->
+<a href="planets.html" class="back-btn">← Planets</a>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="logo">Space<span>Explorer</span></a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <div class="planet-label">Second Planet from the Sun</div>
+    <h1>Venus</h1>
+    <p class="tagline">Earth's twisted twin — shrouded in thick clouds of sulfuric acid, with a runaway greenhouse effect that makes it the hottest planet in the solar system.</p>
+    <div class="hero-badges">
+      <span class="badge badge-rocky">Rocky Planet</span>
+      <span class="badge badge-inner">Inner Solar System</span>
+      <span class="badge badge-hottest">Hottest Planet</span>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="venus-canvas"></canvas>
+    <div class="canvas-hint"><span class="hint-icon">🖱</span> Drag to rotate freely</div>
+  </div>
+
+  <div class="scroll-cue">
+    <span>SCROLL</span>
+    <svg width="14" height="20" viewBox="0 0 14 20" fill="none">
+      <path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+</section>
+
+<!-- QUICK STATS -->
+<div class="quick-stats">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Diameter</div>
+      <div class="stat-value">12,104</div>
+      <div class="stat-unit">km</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Mass</div>
+      <div class="stat-value">4.87 ×10²⁴</div>
+      <div class="stat-unit">kg</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Orbital Period</div>
+      <div class="stat-value">224.7</div>
+      <div class="stat-unit">Earth days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Day Length</div>
+      <div class="stat-value">243</div>
+      <div class="stat-unit">Earth days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Distance from Sun</div>
+      <div class="stat-value">108.2M</div>
+      <div class="stat-unit">km (avg)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Orbital Speed</div>
+      <div class="stat-value">35.0</div>
+      <div class="stat-unit">km/s</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Surface Gravity</div>
+      <div class="stat-value">8.87</div>
+      <div class="stat-unit">m/s²  (0.90 g)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Moons</div>
+      <div class="stat-value">0</div>
+      <div class="stat-unit">Natural satellites</div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="section-label">Overview</div>
+  <div class="section-title">About Venus</div>
+  <div class="divider"></div>
+  <div class="overview-grid">
+    <div class="overview-text">
+      <p>Venus is the second planet from the Sun and the closest in size to Earth, earning it the nickname "Earth's twin." But the resemblance ends at the surface. Beneath a perpetual blanket of thick yellowish clouds lies a hellish world with surface pressures 92 times that of Earth — equivalent to being nearly 1 km underwater.</p>
+      <p>The planet rotates so slowly that a single Venusian day is longer than its entire year. Stranger still, Venus spins retrograde — backwards compared to most planets — meaning the Sun rises in the west and sets in the east. Scientists believe a colossal ancient impact may have flipped the planet's rotation long ago.</p>
+      <p>Despite being further from the Sun than Mercury, Venus is by far the hottest planet, with surface temperatures hovering around 465 °C (870 °F) day and night. Its thick CO₂ atmosphere traps heat so efficiently that not even the frigid night side can cool down. It is a textbook example of a runaway greenhouse effect.</p>
+    </div>
+    <div>
+      <div class="atmo-box">
+        <div class="atmo-title">Atmospheric Composition</div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Carbon Dioxide (CO₂)</span><span>96.5%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:96.5%"></div></div>
+        </div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Nitrogen (N₂)</span><span>3.5%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:3.5%"></div></div>
+        </div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Sulfur Dioxide (SO₂)</span><span>0.015%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:1.5%"></div></div>
+        </div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Argon (Ar) &amp; trace gases</span><span>~0%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.5%"></div></div>
+        </div>
+        <p class="atmo-note">Venus has the <em>densest atmosphere</em> of any rocky planet. The crushing 92 bar surface pressure and 96.5% CO₂ composition drive one of the most extreme greenhouse effects in the solar system.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GREENHOUSE EFFECT -->
+<section class="greenhouse-section" id="greenhouse">
+  <div class="section-label">Climate Science</div>
+  <div class="section-title">The Runaway Greenhouse Effect</div>
+  <div class="divider"></div>
+  <div class="greenhouse-grid">
+    <div class="greenhouse-text">
+      <p>The greenhouse effect is a natural process where atmospheric gases trap heat from the Sun, warming a planet's surface. On Earth, this keeps temperatures hospitable. On Venus, the process spiralled completely out of control billions of years ago — a phenomenon scientists call a <em>runaway greenhouse effect</em>.</p>
+      <p>Venus likely had liquid water oceans early in its history, similar to Earth. As the young Sun gradually brightened, surface temperatures crept upward. Water began evaporating, and since water vapour is itself a greenhouse gas, this caused even more warming — a feedback loop that eventually boiled all the oceans away entirely.</p>
+      <p>The water vapour eventually rose high enough to be broken apart by UV radiation and lost to space. With no water left to absorb CO₂ through geological processes, volcanic outgassing filled the atmosphere almost entirely with carbon dioxide, locking in temperatures permanently above 460 °C. Venus is a cautionary tale for what unchecked greenhouse warming can do to a world.</p>
+    </div>
+    <div class="greenhouse-diagram">
+      <div class="atmo-title">How It Works</div>
+      <div class="gh-step">
+        <div class="gh-icon">☀️</div>
+        <div>
+          <div class="gh-label">Solar Radiation Arrives</div>
+          <div class="gh-desc">Shortwave sunlight passes through the thick cloud layers and reaches the surface, heating it.</div>
+        </div>
+      </div>
+      <div class="gh-step">
+        <div class="gh-icon">🌡️</div>
+        <div>
+          <div class="gh-label">Surface Re-emits Heat</div>
+          <div class="gh-desc">The hot surface radiates this energy back upward as longwave infrared radiation (heat).</div>
+        </div>
+      </div>
+      <div class="gh-step">
+        <div class="gh-icon">🌫️</div>
+        <div>
+          <div class="gh-label">CO₂ Traps the Heat</div>
+          <div class="gh-desc">CO₂ molecules absorb the infrared radiation and re-emit it in all directions — including back down to the surface.</div>
+        </div>
+      </div>
+      <div class="gh-step">
+        <div class="gh-icon">🔥</div>
+        <div>
+          <div class="gh-label">Temperature Skyrockets</div>
+          <div class="gh-desc">This cycle repeats endlessly. Surface temperatures stabilise at ~465 °C — hot enough to melt lead — day and night, poles included.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEMPERATURES -->
+<section class="temp-section" id="temperatures">
+  <div class="section-label">Climate</div>
+  <div class="section-title">Surface Temperatures</div>
+  <div class="divider"></div>
+  <div class="temp-grid">
+    <div class="temp-card hot">
+      <div class="temp-icon">🔥</div>
+      <div class="temp-label">Maximum</div>
+      <div class="temp-val">480°C</div>
+      <div class="temp-desc">Peak recorded temperatures on Venus, hot enough to melt lead, zinc, and tin.</div>
+    </div>
+    <div class="temp-card avg">
+      <div class="temp-icon">🌡️</div>
+      <div class="temp-label">Mean Surface</div>
+      <div class="temp-val">465°C</div>
+      <div class="temp-desc">Venus maintains this temperature uniformly — even the night side and poles barely differ, thanks to the thick atmosphere distributing heat.</div>
+    </div>
+    <div class="temp-card cold">
+      <div class="temp-icon">🌬️</div>
+      <div class="temp-label">Upper Atmosphere</div>
+      <div class="temp-val">−45°C</div>
+      <div class="temp-desc">High in the cloud layers (~50 km up), temperatures drop to mild Earth-like conditions — one of the few habitable-ish zones theorised in the solar system.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PHASES OF VENUS -->
+<section class="phases-section" id="phases">
+  <div class="section-label">Observation</div>
+  <div class="section-title">Phases of Venus</div>
+  <div class="divider"></div>
+  <p class="phases-intro">Like the Moon, Venus displays distinct phases when viewed from Earth — a discovery first made by Galileo in 1610 that helped disprove the geocentric model of the solar system. Because Venus orbits inside Earth's orbit, we see different portions of its sunlit side depending on its position relative to the Sun and Earth.</p>
+  <div class="phases-grid">
+
+    <div class="phase-card">
+      <svg class="phase-svg" width="80" height="80" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="34" fill="#1a1020"/>
+        <path d="M40 6 A34 34 0 0 1 40 74 A34 34 0 0 1 40 6" fill="#f4a030" opacity="0.15"/>
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#f4a030" stroke-width="1.5" opacity="0.4"/>
+        <text x="40" y="45" text-anchor="middle" fill="#f4a030" font-size="22">🌑</text>
+      </svg>
+      <div class="phase-name">New / Inferior Conjunction</div>
+      <div class="phase-desc">Venus lies between Earth and the Sun. Its unlit side faces us — nearly invisible, but at its physically largest apparent size.</div>
+    </div>
+
+    <div class="phase-card">
+      <svg class="phase-svg" width="80" height="80" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="34" fill="#1a1020"/>
+        <path d="M40 6 A34 34 0 0 1 57 13 A34 34 0 0 0 40 74 A34 34 0 0 1 40 6" fill="#f4a030" opacity="0.7"/>
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#f4a030" stroke-width="1.5" opacity="0.4"/>
+      </svg>
+      <div class="phase-name">Crescent</div>
+      <div class="phase-desc">A thin crescent visible just after inferior conjunction. Venus appears large and bright in the evening or morning sky.</div>
+    </div>
+
+    <div class="phase-card">
+      <svg class="phase-svg" width="80" height="80" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="34" fill="#1a1020"/>
+        <path d="M40 6 A34 34 0 0 1 74 40 A34 34 0 0 1 40 74 A20 34 0 0 0 40 6" fill="#f4a030" opacity="0.7"/>
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#f4a030" stroke-width="1.5" opacity="0.4"/>
+      </svg>
+      <div class="phase-name">Quarter / Dichotomy</div>
+      <div class="phase-desc">Half of Venus is lit. This is known as "greatest elongation" — Venus is furthest from the Sun in the sky, most easily observed.</div>
+    </div>
+
+    <div class="phase-card">
+      <svg class="phase-svg" width="80" height="80" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="34" fill="#f4a030" opacity="0.8"/>
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#f4a030" stroke-width="1.5" opacity="0.6"/>
+      </svg>
+      <div class="phase-name">Full / Superior Conjunction</div>
+      <div class="phase-desc">Venus lies behind the Sun, fully lit side facing Earth. It appears smallest but nearly "full" — though largely hidden by solar glare.</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- EXPLORATION TIMELINE -->
+<section id="exploration">
+  <div class="section-label">Human Missions</div>
+  <div class="section-title">Exploration Timeline</div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1962</div>
+      <div class="tl-mission">Mariner 2 — NASA</div>
+      <div class="tl-desc">The first successful interplanetary spacecraft, Mariner 2 flew past Venus and confirmed the extreme surface temperatures and dense atmosphere — shattering early hopes of a habitable "jungle Venus" imagined by science fiction writers.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1970</div>
+      <div class="tl-mission">Venera 7 — Soviet Union</div>
+      <div class="tl-desc">The first spacecraft to survive landing on another planet and transmit data from the surface. It confirmed a surface temperature of ~475 °C and an atmospheric pressure of ~90 bar, data that stunned scientists worldwide.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1975 – 1982</div>
+      <div class="tl-mission">Venera 9–14 — Soviet Union</div>
+      <div class="tl-desc">A series of increasingly capable landers that sent back the first photographs of Venus's surface — sharp, angular rocks in a dim orange light. Venera 13 (1982) survived for 127 minutes on the surface, the longest any craft has lasted on Venus.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1990 – 1994</div>
+      <div class="tl-mission">Magellan — NASA</div>
+      <div class="tl-desc">Using radar to pierce the permanent cloud cover, Magellan mapped over 98% of Venus's surface at high resolution. It revealed vast volcanic plains, mountain ranges, and unusual "coronae" — circular volcanic features unique to Venus.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2006 – 2014</div>
+      <div class="tl-mission">Venus Express — ESA</div>
+      <div class="tl-desc">The European Space Agency's first Venus orbiter studied the planet's atmosphere in unprecedented detail, confirming active volcanism hints and discovering a dramatic atmospheric "vortex" swirling at the south pole.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2030s (planned)</div>
+      <div class="tl-mission">DAVINCI &amp; VERITAS — NASA</div>
+      <div class="tl-desc">Two upcoming NASA missions: DAVINCI will drop a probe through the atmosphere to study its chemistry, while VERITAS will map the surface with far higher resolution than Magellan. Both aim to answer whether Venus was ever habitable.</div>
+    </div>
+  </div>
+</section>
+
+<!-- EARTH COMPARISON -->
+<section class="compare-section" id="comparison">
+  <div class="section-label">Comparison</div>
+  <div class="section-title">Venus vs Earth</div>
+  <div class="divider"></div>
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="compare-planet-name venus-name">♀ Venus</div>
+      <div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">12,104 km</span></div>
+      <div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">4.87 × 10²⁴ kg</span></div>
+      <div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">8.87 m/s²</span></div>
+      <div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">5,832 hours</span></div>
+      <div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">224.7 Earth days</span></div>
+      <div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">0</span></div>
+      <div class="compare-row"><span class="compare-row-label">Atmosphere</span><span class="compare-row-val">96.5% CO₂</span></div>
+      <div class="compare-row"><span class="compare-row-label">Magnetic Field</span><span class="compare-row-val">None (induced only)</span></div>
+    </div>
+    <div class="compare-card">
+      <div class="compare-planet-name earth-name">🌍 Earth</div>
+      <div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">12,742 km</span></div>
+      <div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">5.97 × 10²⁴ kg</span></div>
+      <div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">9.8 m/s²</span></div>
+      <div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">24 hours</span></div>
+      <div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">365.25 days</span></div>
+      <div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">1</span></div>
+      <div class="compare-row"><span class="compare-row-label">Atmosphere</span><span class="compare-row-val">N₂, O₂, Ar, CO₂</span></div>
+      <div class="compare-row"><span class="compare-row-label">Magnetic Field</span><span class="compare-row-val">Yes (strong)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section id="facts">
+  <div class="section-label">Did You Know?</div>
+  <div class="section-title">Fun Facts</div>
+  <div class="divider"></div>
+  <div class="facts-grid">
+    <div class="fact-card">
+      <div class="fact-num">01</div>
+      <div class="fact-text"><strong>Hotter than Mercury.</strong> Despite being further from the Sun, Venus is hotter than Mercury — its thick CO₂ atmosphere traps so much heat that surface temperatures reach 465 °C, compared to Mercury's 430 °C maximum.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">02</div>
+      <div class="fact-text"><strong>A day longer than a year.</strong> Venus rotates so slowly (243 Earth days per rotation) that its day is longer than its year (224.7 Earth days). You'd age a full year before seeing one sunrise.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">03</div>
+      <div class="fact-text"><strong>The Sun rises in the west.</strong> Venus spins retrograde — opposite to Earth. If you stood on the surface (and survived), the Sun would rise in the west and set in the east.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">04</div>
+      <div class="fact-text"><strong>Brightest object after the Sun and Moon.</strong> Venus is the third brightest object in Earth's sky. It can cast shadows on Earth at night and is sometimes visible even in broad daylight with the naked eye.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">05</div>
+      <div class="fact-text"><strong>Clouds of sulfuric acid.</strong> The thick cloud layers blanketing Venus aren't water vapour — they're concentrated sulfuric acid droplets, reflecting about 70% of incoming sunlight and making the planet dazzlingly bright.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">06</div>
+      <div class="fact-text"><strong>Possibly still volcanically active.</strong> Recent analysis of Magellan radar data suggests some volcanic features on Venus may have changed shape within the last 30 years, hinting at ongoing geological activity.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">07</div>
+      <div class="fact-text"><strong>Galileo's proof against geocentrism.</strong> In 1610, Galileo observed Venus displaying phases (like the Moon). This was only possible if Venus orbited the Sun — directly contradicting the Earth-centred model of the cosmos.</div>
+    </div>
+    <div class="fact-card">
+      <div class="fact-num">08</div>
+      <div class="fact-text"><strong>No moon, no rings.</strong> Venus has neither a moon nor a ring system. Some theories suggest it may have had a moon billions of years ago that was lost due to its unusual retrograde rotation and gravitational interactions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links">
+    <a href="index.html">Home</a>
+    <a href="planets.html">Planets</a>
+    <a href="stars.html">Stars</a>
+    <a href="facts.html">Facts</a>
+  </nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA &amp; ESA</p>
+</footer>
+
+<!-- THREE.JS 360° PLANET -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById('venus-canvas');
+  const W = 520, H = 520;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(W, H);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 2.8);
+
+  // Lights — warm yellowish sun from the right
+  const sun = new THREE.DirectionalLight(0xffe8c0, 2.4);
+  sun.position.set(5, 2, 3);
+  scene.add(sun);
+  const ambient = new THREE.AmbientLight(0x3a2820, 0.4);
+  scene.add(ambient);
+  const rim = new THREE.DirectionalLight(0xd06020, 0.35);
+  rim.position.set(-3, -1, -2);
+  scene.add(rim);
+
+  // Procedural Venus texture — thick banded cloud layers
+  function makeVenusTexture() {
+    const size = 1024;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+
+    // Base: horizontal cloud band gradient (yellowish-orange-tan)
+    const grad = ctx.createLinearGradient(0, 0, 0, size);
+    grad.addColorStop(0,    '#7a5c30');
+    grad.addColorStop(0.15, '#c8903a');
+    grad.addColorStop(0.3,  '#e0b060');
+    grad.addColorStop(0.45, '#d4a040');
+    grad.addColorStop(0.55, '#c89030');
+    grad.addColorStop(0.7,  '#e0b060');
+    grad.addColorStop(0.85, '#c8903a');
+    grad.addColorStop(1,    '#7a5c30');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Cloud band streaks (horizontal)
+    const rng = (seed) => {
+      let s = seed;
+      return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 0xffffffff; };
+    };
+    const r1 = rng(17);
+    for (let i = 0; i < 60; i++) {
+      const y = r1() * size;
+      const height = r1() * 18 + 4;
+      const alpha = r1() * 0.18 + 0.05;
+      const bright = r1() > 0.4;
+      ctx.fillStyle = bright
+        ? `rgba(255,220,140,${alpha})`
+        : `rgba(100,60,20,${alpha})`;
+      ctx.fillRect(0, y, size, height);
+    }
+
+    // Swirling cloud streaks (slight diagonal)
+    const r2 = rng(55);
+    for (let i = 0; i < 40; i++) {
+      const x = r2() * size;
+      const y = r2() * size;
+      const len = r2() * 200 + 80;
+      const alpha = r2() * 0.12 + 0.03;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((r2() - 0.5) * 0.3);
+      const lg = ctx.createLinearGradient(0, 0, len, 0);
+      lg.addColorStop(0,   'transparent');
+      lg.addColorStop(0.5, `rgba(255,200,100,${alpha})`);
+      lg.addColorStop(1,   'transparent');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, -3, len, 6);
+      ctx.restore();
+    }
+
+    // Polar darker caps
+    const northPole = ctx.createRadialGradient(size/2, 0, 0, size/2, 0, size * 0.28);
+    northPole.addColorStop(0, 'rgba(60,40,20,0.45)');
+    northPole.addColorStop(1, 'rgba(60,40,20,0)');
+    ctx.fillStyle = northPole;
+    ctx.fillRect(0, 0, size, size * 0.28);
+
+    const southPole = ctx.createRadialGradient(size/2, size, 0, size/2, size, size * 0.28);
+    southPole.addColorStop(0, 'rgba(60,40,20,0.45)');
+    southPole.addColorStop(1, 'rgba(60,40,20,0)');
+    ctx.fillStyle = southPole;
+    ctx.fillRect(0, size * 0.72, size, size * 0.28);
+
+    // Subtle noise for texture variety
+    const r3 = rng(91);
+    for (let i = 0; i < 8000; i++) {
+      const x = r3() * size, y = r3() * size;
+      const radius = r3() * 8 + 1;
+      const alpha = r3() * 0.07 + 0.01;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = r3() > 0.5
+        ? `rgba(255,210,130,${alpha})`
+        : `rgba(80,50,20,${alpha})`;
+      ctx.fill();
+    }
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  // Venus sphere
+  const geo = new THREE.SphereGeometry(1, 64, 64);
+  const mat = new THREE.MeshStandardMaterial({
+    map:       makeVenusTexture(),
+    roughness: 0.75,
+    metalness: 0.05,
+    color:     new THREE.Color(0xf0c870),
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  // Retrograde: very slight negative tilt to hint at backwards spin
+  mesh.rotation.z = 0.05;
+  scene.add(mesh);
+
+  // Thick atmosphere glow — golden-orange haze
+  const glowGeo = new THREE.SphereGeometry(1.06, 32, 32);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0xd08020, transparent: true, opacity: 0.12, side: THREE.BackSide,
+  });
+  scene.add(new THREE.Mesh(glowGeo, glowMat));
+
+  // Second softer outer glow layer
+  const glowGeo2 = new THREE.SphereGeometry(1.12, 32, 32);
+  const glowMat2 = new THREE.MeshBasicMaterial({
+    color: 0xf0a030, transparent: true, opacity: 0.05, side: THREE.BackSide,
+  });
+  scene.add(new THREE.Mesh(glowGeo2, glowMat2));
+
+  // Stars background
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = [];
+  for (let i = 0; i < 1200; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.acos(2 * Math.random() - 1);
+    const r     = 40 + Math.random() * 20;
+    starPos.push(
+      r * Math.sin(phi) * Math.cos(theta),
+      r * Math.sin(phi) * Math.sin(theta),
+      r * Math.cos(phi)
+    );
+  }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, sizeAttenuation: true })));
+
+  // ── 360° DRAG INTERACTION ──
+  let isDragging = false;
+  let prevX = 0, prevY = 0;
+  let velX  = 0, velY  = 0;
+  let rotX  = 0, rotY  = 0;
+  // Venus retrograde: very slow negative auto-spin
+  const AUTO_SPEED = -0.0008;
+
+  function onDown(e) {
+    isDragging = true;
+    const p = e.touches ? e.touches[0] : e;
+    prevX = p.clientX; prevY = p.clientY;
+    velX = 0; velY = 0;
+    canvas.style.cursor = 'grabbing';
+  }
+  function onMove(e) {
+    if (!isDragging) return;
+    const p = e.touches ? e.touches[0] : e;
+    const dx = p.clientX - prevX;
+    const dy = p.clientY - prevY;
+    velX = dx * 0.008;
+    velY = dy * 0.008;
+    rotY += velX;
+    rotX += velY;
+    rotX = Math.max(-Math.PI * 0.47, Math.min(Math.PI * 0.47, rotX));
+    prevX = p.clientX; prevY = p.clientY;
+  }
+  function onUp() {
+    isDragging = false;
+    canvas.style.cursor = 'grab';
+  }
+
+  canvas.addEventListener('mousedown',  onDown,  { passive: true });
+  canvas.addEventListener('mousemove',  onMove,  { passive: true });
+  canvas.addEventListener('mouseup',    onUp);
+  canvas.addEventListener('mouseleave', onUp);
+  canvas.addEventListener('touchstart', onDown,  { passive: true });
+  canvas.addEventListener('touchmove',  onMove,  { passive: true });
+  canvas.addEventListener('touchend',   onUp);
+
+  let frame = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    frame++;
+
+    if (!isDragging) {
+      velX *= 0.92; velY *= 0.92;
+      rotY += velX;
+      rotX += velY;
+      if (Math.abs(velX) < 0.0005 && Math.abs(velY) < 0.0005) {
+        rotY += AUTO_SPEED; // retrograde — spins backwards
+        velX = 0; velY = 0;
+      }
+    }
+
+    mesh.rotation.x = rotX;
+    mesh.rotation.y = rotY;
+    mesh.position.y = Math.sin(frame * 0.007) * 0.010;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    const size = Math.min(canvas.parentElement.clientWidth, 520);
+    renderer.setSize(size, size);
+  });
+})();
+</script>
+
+<!-- Animate atmosphere bars on scroll -->
+<script>
+  const bars = document.querySelectorAll('.atmo-bar-fill');
+  const targets = Array.from(bars).map(b => b.style.width);
+  bars.forEach(b => b.style.width = '0');
+
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        bars.forEach((b, i) => b.style.width = targets[i]);
+        obs.disconnect();
+      }
+    });
+  }, { threshold: 0.3 });
+
+  const atmoBox = document.querySelector('.atmo-box');
+  if (atmoBox) obs.observe(atmoBox);
+</script>
+
+</body>
+</html>

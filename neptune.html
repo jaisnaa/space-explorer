@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Neptune — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#030810;--surface:#040a14;--card:#060c18;--border:#0a1a30;--accent:#4a8ff5;--accent2:#7aafff;--planet:#3a7ef0;--planet2:#90c0ff;--text:#d8e8ff;--muted:#4a6888}
+    html{scroll-behavior:smooth}
+    body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+    .back-btn{position:fixed;top:1rem;left:1.5rem;z-index:200;display:inline-flex;align-items:center;gap:.45rem;font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:.08em;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:.45rem 1rem;transition:background .2s,color .2s;background:rgba(3,8,16,.92);backdrop-filter:blur(14px);white-space:nowrap}
+    .back-btn:hover{background:var(--accent);color:#fff}
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:.9rem 2rem;background:rgba(3,8,16,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+    nav .logo{font-family:'Orbitron',sans-serif;font-size:.9rem;font-weight:700;color:var(--text);text-decoration:none}
+    nav .logo span{color:var(--accent)}
+    .hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3rem;padding:7rem 5vw 4rem;position:relative;overflow:hidden}
+    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 70% 50%,rgba(74,143,245,.06) 0%,transparent 70%);pointer-events:none}
+    .hero-text{position:relative;z-index:1}
+    .planet-label{font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.25em;color:var(--planet2);text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+    .planet-label::before{content:'';width:24px;height:1px;background:var(--planet2)}
+    h1{font-family:'Orbitron',sans-serif;font-size:clamp(2.8rem,6vw,5.5rem);font-weight:900;line-height:1.05;background:linear-gradient(135deg,#c0d8ff 20%,var(--planet2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.25rem}
+    .tagline{font-size:1.15rem;font-weight:300;color:var(--muted);line-height:1.7;max-width:480px;margin-bottom:2rem}
+    .hero-badges{display:flex;gap:.6rem;flex-wrap:wrap}
+    .badge{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.1em;padding:.35rem .9rem;border-radius:20px;border:1px solid}
+    .b1{border-color:#0a1e40;color:#1a4080;background:rgba(10,30,64,.08)}
+    .b2{border-color:#081830;color:#143060;background:rgba(8,24,48,.08)}
+    .b3{border-color:#0c1c38;color:#183870;background:rgba(12,28,56,.08)}
+    .canvas-wrap{position:relative;display:flex;justify-content:center;align-items:center}
+    #main-canvas{display:block;width:100%;max-width:500px;height:auto;aspect-ratio:1;cursor:grab;filter:drop-shadow(0 0 80px rgba(74,143,245,.35))}
+    #main-canvas:active{cursor:grabbing}
+    .canvas-hint{position:absolute;bottom:-2rem;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--muted);letter-spacing:.1em;animation:fadeHint 3s ease 2s forwards;opacity:1}
+    @keyframes fadeHint{to{opacity:0}}
+    .scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;color:var(--muted);font-size:.65rem;letter-spacing:.15em;animation:bounce 2s infinite}
+    @keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+    section{padding:5rem 5vw}
+    .section-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.25em;color:var(--accent);text-transform:uppercase;margin-bottom:.6rem}
+    .section-title{font-family:'Orbitron',sans-serif;font-size:clamp(1.4rem,3vw,2.2rem);font-weight:700;color:var(--text);margin-bottom:2.5rem}
+    .divider{width:48px;height:2px;background:linear-gradient(90deg,var(--planet2),transparent);margin-bottom:2.5rem}
+    .quick-stats{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:2.5rem 5vw}
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .stat-card{background:var(--card);padding:1.5rem 1.25rem;transition:background .2s}
+    .stat-card:hover{background:#0a1020}
+    .stat-label{font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem}
+    .stat-value{font-family:'Orbitron',sans-serif;font-size:1.25rem;font-weight:700;color:var(--planet2)}
+    .stat-unit{font-family:'Exo 2',sans-serif;font-size:.7rem;color:var(--muted);margin-top:.2rem}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+    .prose p{color:var(--muted);line-height:1.85;font-size:1rem;margin-bottom:1.2rem}
+    .prose p:last-child{margin-bottom:0}
+    .info-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+    .info-box-title{font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:.15em;color:var(--planet2);margin-bottom:1.2rem;text-transform:uppercase}
+    .atmo-bar-wrap{margin-bottom:1rem}
+    .atmo-bar-label{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:.35rem}
+    .atmo-bar-bg{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+    .atmo-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--planet2),var(--accent));transition:width 1.2s cubic-bezier(.22,.61,.36,1)}
+    .atmo-note{font-size:.8rem;color:var(--muted);line-height:1.6;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .alt-bg{background:var(--surface)}
+    .fact-row{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.4rem}
+    .fact-row:last-child{margin-bottom:0}
+    .fact-icon{font-size:1.4rem;flex-shrink:0;width:2.4rem;text-align:center}
+    .fact-lbl{font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.08em;color:var(--planet);margin-bottom:.25rem}
+    .fact-desc{font-size:.85rem;color:var(--muted);line-height:1.6}
+    .moons-intro{color:var(--muted);line-height:1.85;font-size:1rem;max-width:720px;margin-bottom:2.5rem}
+    .moons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem}
+    .moon-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem;transition:border-color .2s,transform .2s}
+    .moon-card:hover{border-color:var(--planet2);transform:translateY(-3px)}
+    .moon-icon{font-size:2rem;margin-bottom:.75rem}
+    .moon-name{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;color:var(--planet2);margin-bottom:.25rem}
+    .moon-rank{font-size:.75rem;color:var(--muted);margin-bottom:1rem}
+    .moon-stat-row{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--border);font-size:.82rem}
+    .moon-stat-row:last-of-type{border-bottom:none}
+    .moon-stat-label{color:var(--muted)}
+    .moon-stat-val{color:var(--text);font-weight:600}
+    .moon-desc{font-size:.85rem;color:var(--muted);line-height:1.65;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .temp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+    .temp-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:2rem 1.5rem;text-align:center}
+    .temp-icon{font-size:2rem;margin-bottom:.75rem}
+    .temp-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem}
+    .temp-val{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;color:var(--planet2)}
+    .temp-desc{font-size:.8rem;color:var(--muted);margin-top:.5rem;line-height:1.5}
+    .timeline{position:relative;padding-left:2rem}
+    .timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--planet2) 0%,var(--accent) 60%,transparent 100%)}
+    .tl-item{position:relative;margin-bottom:2.5rem;padding-left:1.5rem}
+    .tl-item:last-child{margin-bottom:0}
+    .tl-dot{position:absolute;left:-2rem;top:.35rem;width:14px;height:14px;border-radius:50%;background:var(--planet2);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--planet2)}
+    .tl-year{font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--planet2);letter-spacing:.1em;margin-bottom:.25rem}
+    .tl-mission{font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:.4rem}
+    .tl-desc{font-size:.9rem;color:var(--muted);line-height:1.65}
+    .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+    .compare-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+    .compare-planet-name{font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:1.25rem}
+    .p-name{color:var(--planet2)}.e-name{color:#4fc3f7}
+    .compare-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:.85rem}
+    .compare-row:last-child{border-bottom:none}
+    .compare-row-label{color:var(--muted)}.compare-row-val{font-weight:600;color:var(--text)}
+    .facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem}
+    .fact-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;display:flex;gap:1rem;align-items:flex-start;transition:border-color .2s,transform .2s}
+    .fact-card:hover{border-color:var(--planet2);transform:translateY(-3px)}
+    .fact-num{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:900;color:var(--planet2);opacity:.4;line-height:1;flex-shrink:0;min-width:2rem}
+    .fact-text{font-size:.9rem;color:var(--muted);line-height:1.7}
+    .fact-text strong{color:var(--text)}
+    footer{background:var(--surface);border-top:1px solid var(--border);padding:2.5rem 5vw;display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+    .footer-logo{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700}
+    .footer-logo span{color:var(--accent)}
+    .footer-links{display:flex;gap:2rem;flex-wrap:wrap;justify-content:center}
+    .footer-links a{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.1em;color:var(--muted);text-decoration:none;transition:color .2s}
+    .footer-links a:hover{color:var(--accent)}
+    .footer-copy{font-size:.8rem;color:var(--muted);opacity:.6}
+    @media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:6rem}#main-canvas{max-width:300px}.two-col,.compare-grid{grid-template-columns:1fr}.temp-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<a href="planets.html" class="back-btn">← Planets</a>
+<nav><a href="index.html" class="logo">Space<span>Explorer</span></a></nav>
+
+<section class="hero">
+  <div class="hero-text">
+    <div class="planet-label">Eighth Planet from the Sun</div>
+    <h1>Neptune</h1>
+    <p class="tagline">The windiest world in the solar system — a deep blue ice giant 30 times farther from the Sun than Earth, with supersonic storms and a moon that orbits backwards in a death spiral toward the planet.</p>
+    <div class="hero-badges">
+      <span class="badge b1">Ice Giant</span>
+      <span class="badge b2">Farthest Planet</span>
+      <span class="badge b3">Windiest World</span>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="main-canvas"></canvas>
+    <div class="canvas-hint"><span style="font-size:.9rem">🖱</span> Drag to rotate freely</div>
+  </div>
+  <div class="scroll-cue">
+    <span>SCROLL</span>
+    <svg width="14" height="20" viewBox="0 0 14 20" fill="none"><path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </div>
+</section>
+
+<div class="quick-stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Diameter</div><div class="stat-value">49,244</div><div class="stat-unit">km</div></div>
+    <div class="stat-card"><div class="stat-label">Mass</div><div class="stat-value">1.02 ×10²⁶</div><div class="stat-unit">kg (17.1× Earth)</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Period</div><div class="stat-value">164.8</div><div class="stat-unit">Earth years</div></div>
+    <div class="stat-card"><div class="stat-label">Day Length</div><div class="stat-value">16h 6m</div><div class="stat-unit">per rotation</div></div>
+    <div class="stat-card"><div class="stat-label">Distance from Sun</div><div class="stat-value">4.50B</div><div class="stat-unit">km (avg)</div></div>
+    <div class="stat-card"><div class="stat-label">Max Wind Speed</div><div class="stat-value">2,100</div><div class="stat-unit">km/h</div></div>
+  </div>
+</div>
+
+<section id="overview">
+  <div class="section-label">Overview</div>
+  <div class="section-title">The Distant Blue World</div>
+  <div class="divider"></div>
+  <div class="two-col">
+    <div class="prose">
+      <p>Neptune is the eighth and farthest known planet in the solar system — so distant that sunlight takes over 4 hours to reach it, and the planet completes a single orbit of the Sun only every 164.8 years. Neptune only completed its first full orbit since its discovery in 1846 in the year 2011.</p>
+      <p>Like Uranus, Neptune is an ice giant, with an interior made largely of water, methane, and ammonia ices under crushing pressure, surrounded by a thick atmosphere of hydrogen, helium, and methane. The methane absorbs red light and reflects blue, giving Neptune its vivid deep cobalt colour — distinctly deeper and more saturated than Uranus's paler teal.</p>
+      <p>Despite receiving less than 1/900th of the sunlight Earth does, Neptune has the most violent weather in the solar system. Its winds reach 2,100 km/h — over five times faster than the strongest hurricanes on Earth — driven largely by internal heat the planet generates itself, radiating 2.6 times more energy than it receives from the Sun.</p>
+      <p>Neptune's largest storm, the Great Dark Spot — first observed by Voyager 2 in 1989 — was comparable in size to Earth. It vanished by 1994 when the Hubble Space Telescope looked for it, but new dark spots have since appeared and disappeared, suggesting these storms form and dissipate over years rather than centuries like Jupiter's Great Red Spot.</p>
+    </div>
+    <div class="info-box">
+      <div class="info-box-title">Atmospheric Composition</div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Hydrogen (H₂)</span><span>80%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:80%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Helium (He)</span><span>19%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:19%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Methane (CH₄)</span><span>1.5%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:1.5%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Hydrogen deuteride</span><span>0.019%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.019%"></div></div></div>
+      <div class="atmo-note">Interior is dominated by a hot, dense mixture of water, methane, and ammonia ices — giving Neptune its ice giant classification. The deep blue colour comes from methane absorbing red wavelengths.</div>
+    </div>
+  </div>
+</section>
+
+<section class="alt-bg" id="storms">
+  <div class="section-label">Extreme Weather</div>
+  <div class="section-title">The Windiest Planet</div>
+  <div class="divider"></div>
+  <div class="two-col">
+    <div class="prose">
+      <p>Neptune generates its own internal heat — radiating 2.6 times more energy than it receives from the Sun. This internal energy source drives the planet's extraordinarily powerful wind systems, creating the fastest winds recorded on any planet in the solar system.</p>
+      <p>Neptune's winds are supersonic — reaching 2,100 km/h (580 m/s) near the equator. For comparison, the fastest winds ever recorded on Earth during a tropical cyclone reached about 408 km/h. Neptune's winds are more than five times faster.</p>
+      <p>The Great Dark Spot observed by Voyager 2 in 1989 was an anticyclonic storm system the size of Earth, with winds at its edges reaching 2,400 km/h. When the Hubble Space Telescope looked for it in 1994, it had completely vanished — replaced by a new dark spot in the northern hemisphere.</p>
+    </div>
+    <div class="info-box">
+      <div class="fact-row"><div class="fact-icon">🌀</div><div><div class="fact-lbl">Great Dark Spot</div><div class="fact-desc">An Earth-sized anticyclonic storm observed in 1989, with edge winds of 2,400 km/h. It disappeared entirely by 1994 — Neptune's storms are transient unlike Jupiter's Great Red Spot.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">💨</div><div><div class="fact-lbl">Scooter Cloud</div><div class="fact-desc">Voyager 2 observed a bright cloud nicknamed "The Scooter" racing around Neptune faster than the planet rotates — circling the globe in just 16 hours.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">🌡️</div><div><div class="fact-lbl">Internal Heat</div><div class="fact-desc">Neptune radiates 2.6 times more energy than it receives from the Sun, providing the power source for its extreme atmospheric dynamics despite being so far from the Sun.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">🔵</div><div><div class="fact-lbl">Deep Blue Colour</div><div class="fact-desc">Neptune's colour is a richer, deeper blue than Uranus due to an unknown atmospheric compound — possibly a hydrocarbon haze — that enhances its colour beyond what methane alone would produce.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="moons">
+  <div class="section-label">Natural Satellites</div>
+  <div class="section-title">Moons of Neptune</div>
+  <div class="divider"></div>
+  <p class="moons-intro">Neptune has 16 known moons. The largest, Triton, is one of the strangest objects in the solar system — geologically active, with a retrograde orbit that spells its eventual doom.</p>
+  <div class="moons-grid">
+    <div class="moon-card"><div class="moon-icon">🔴</div><div class="moon-name">Triton</div><div class="moon-rank">Largest Moon of Neptune</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">2,707 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">5.88 days (retrograde)</span></div><div class="moon-stat-row"><span class="moon-stat-label">Surface Temp</span><span class="moon-stat-val">−235°C</span></div><div class="moon-desc">Triton orbits Neptune backwards — the only large moon in the solar system to do so. It was almost certainly captured from the Kuiper Belt. Its retrograde orbit causes it to spiral slowly inward; in about 3.6 billion years it will cross the Roche limit and be torn apart into a new ring system. Triton also has active nitrogen geysers erupting 8 km high.</div></div>
+    <div class="moon-card"><div class="moon-icon">⚫</div><div class="moon-name">Proteus</div><div class="moon-rank">Second Largest Moon</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">418 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">1.12 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Shape</span><span class="moon-stat-val">Irregular</span></div><div class="moon-desc">Proteus is an irregularly shaped, heavily cratered moon just inside Neptune's ring system. It was discovered by Voyager 2 in 1989 and is so dark — reflecting less than 10% of sunlight — that it went undetected by ground-based telescopes despite being larger than many known moons.</div></div>
+    <div class="moon-card"><div class="moon-icon">🟤</div><div class="moon-name">Nereid</div><div class="moon-rank">Most Eccentric Orbit</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">340 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">360.1 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Eccentricity</span><span class="moon-stat-val">0.75 (most of any moon)</span></div><div class="moon-desc">Nereid has the most eccentric orbit of any moon in the solar system — ranging from 1.4 million km to 9.7 million km from Neptune. This wildly elliptical path suggests it was gravitationally perturbed when Triton was captured by Neptune billions of years ago.</div></div>
+    <div class="moon-card"><div class="moon-icon">⚪</div><div class="moon-name">Larissa</div><div class="moon-rank">Inner Moon</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">~194 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">0.555 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Discovery</span><span class="moon-stat-val">Voyager 2, 1989</span></div><div class="moon-desc">One of Neptune's inner moons discovered by Voyager 2. Larissa's orbit is slowly decaying due to tidal interactions with Neptune — it is expected to cross the Roche limit in the distant future and be shredded into a new ring.</div></div>
+  </div>
+</section>
+
+<section class="alt-bg" id="temperatures">
+  <div class="section-label">Thermal Profile</div>
+  <div class="section-title">Temperature Extremes</div>
+  <div class="divider"></div>
+  <div class="temp-grid">
+    <div class="temp-card"><div class="temp-icon">🔥</div><div class="temp-label">Core Temperature</div><div class="temp-val">5,100°C</div><div class="temp-desc">Neptune's core is superheated, generating 2.6× more energy than the planet receives from the Sun — powering its extreme winds.</div></div>
+    <div class="temp-card"><div class="temp-icon">☁️</div><div class="temp-label">Cloud Top Temp</div><div class="temp-val">−201°C</div><div class="temp-desc">The upper cloud layer temperature, where methane freezes into ice crystals that give Neptune its deep blue colour.</div></div>
+    <div class="temp-card"><div class="temp-icon">❄️</div><div class="temp-label">Triton Surface</div><div class="temp-val">−235°C</div><div class="temp-desc">Triton is the coldest measured object in the solar system, just 38°C above absolute zero — cold enough for nitrogen to freeze solid.</div></div>
+  </div>
+</section>
+
+<section id="missions">
+  <div class="section-label">Exploration History</div>
+  <div class="section-title">Missions to Neptune</div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1846</div><div class="tl-mission">Discovery — Le Verrier &amp; Adams</div><div class="tl-desc">Neptune was the first planet discovered by mathematical prediction rather than observation. Anomalies in Uranus's orbit led both Urbain Le Verrier and John Adams to independently predict a new planet. Johann Galle observed it on the first night he searched, within 1° of the predicted position.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1989</div><div class="tl-mission">Voyager 2 — NASA</div><div class="tl-desc">The only spacecraft to ever visit Neptune. Voyager 2 flew within 4,950 km of Neptune's north pole in August 1989, discovering six new moons, confirming Neptune's ring system, discovering the Great Dark Spot, photographing Triton's geysers, and returning over 8,000 images. The flyby lasted less than 24 hours.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">2030s–2040s (proposed)</div><div class="tl-mission">Neptune Odyssey — NASA Concept</div><div class="tl-desc">Scientists have proposed a flagship mission called Neptune Odyssey — an orbiter and Triton lander that would spend years studying Neptune's atmosphere, ring system, and magnetic field while exploring Triton's geysers and potential subsurface ocean. No official approval has been given as of 2025.</div></div>
+  </div>
+</section>
+
+<section id="comparison">
+  <div class="section-label">Comparison</div>
+  <div class="section-title">Neptune vs Earth</div>
+  <div class="divider"></div>
+  <div class="compare-grid">
+    <div class="compare-card"><div class="compare-planet-name p-name">♆ Neptune</div><div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">49,244 km</span></div><div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">1.02 × 10²⁶ kg</span></div><div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">11.15 m/s²</span></div><div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">16h 6m</span></div><div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">164.8 Earth years</span></div><div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">16</span></div><div class="compare-row"><span class="compare-row-label">Type</span><span class="compare-row-val">Ice Giant</span></div><div class="compare-row"><span class="compare-row-label">Solid Surface</span><span class="compare-row-val">None</span></div></div>
+    <div class="compare-card"><div class="compare-planet-name e-name">🌍 Earth</div><div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">12,742 km</span></div><div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">5.97 × 10²⁴ kg</span></div><div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">9.81 m/s²</span></div><div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">24 hours</span></div><div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">365.25 days</span></div><div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">1</span></div><div class="compare-row"><span class="compare-row-label">Type</span><span class="compare-row-val">Rocky Planet</span></div><div class="compare-row"><span class="compare-row-label">Solid Surface</span><span class="compare-row-val">Yes</span></div></div>
+  </div>
+</section>
+
+<section id="facts">
+  <div class="section-label">Did You Know?</div>
+  <div class="section-title">Fun Facts</div>
+  <div class="divider"></div>
+  <div class="facts-grid">
+    <div class="fact-card"><div class="fact-num">01</div><div class="fact-text"><strong>Found by maths, not a telescope.</strong> Neptune was predicted mathematically before it was ever observed. Astronomers noticed Uranus wasn't following its predicted orbit and deduced another planet must be pulling it off course — and found Neptune exactly where the equations said it would be.</div></div>
+    <div class="fact-card"><div class="fact-num">02</div><div class="fact-text"><strong>Winds faster than the speed of sound.</strong> Neptune's winds reach 2,100 km/h — faster than the speed of sound on Earth (1,235 km/h). They are the fastest winds on any planet, despite Neptune being nearly 4.5 billion km from the Sun.</div></div>
+    <div class="fact-card"><div class="fact-num">03</div><div class="fact-text"><strong>Only one spacecraft has ever visited.</strong> Voyager 2's 1989 flyby remains the only close-up study of Neptune. The flyby lasted less than a day, and no mission has returned since. Everything we know in detail comes from that single encounter over 35 years ago.</div></div>
+    <div class="fact-card"><div class="fact-num">04</div><div class="fact-text"><strong>Triton is doomed.</strong> Neptune's largest moon orbits backwards and is slowly spiralling inward. In approximately 3.6 billion years it will reach the Roche limit, be torn apart by Neptune's gravity, and form a spectacular new ring system larger than Saturn's.</div></div>
+    <div class="fact-card"><div class="fact-num">05</div><div class="fact-text"><strong>A year on Neptune just ended.</strong> Neptune takes 164.8 Earth years to orbit the Sun. It was discovered in 1846, meaning it completed its very first observed full orbit in 2011 — 165 years after its discovery.</div></div>
+    <div class="fact-card"><div class="fact-num">06</div><div class="fact-text"><strong>Diamond oceans inside.</strong> Under the crushing pressures of Neptune's interior, carbon atoms may be compressed into diamond crystals. Scientists estimate diamond rain could fall through a liquid carbon interior — with a solid diamond core possibly forming at the very centre.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links"><a href="index.html">Home</a><a href="planets.html">Planets</a><a href="stars.html">Stars</a><a href="facts.html">Facts</a></nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA &amp; ESA</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+window.addEventListener('load', function () {
+(function () {
+  const canvas = document.getElementById('main-canvas');
+  const wrap   = canvas.parentElement;
+  const S      = Math.min(wrap.clientWidth || 500, 500);
+  canvas.style.width  = S + 'px';
+  canvas.style.height = S + 'px';
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(S, S);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  camera.position.set(0, 0, 2.9);
+
+  scene.add(new THREE.AmbientLight(0x040820, 0.5));
+  const sun = new THREE.DirectionalLight(0xd0e8ff, 1.8);
+  sun.position.set(5, 2, 4); scene.add(sun);
+  const fill2 = new THREE.DirectionalLight(0x081840, 0.3);
+  fill2.position.set(-4, -1, -3); scene.add(fill2);
+
+  function makeTexture() {
+    const T = 1024, c = document.createElement('canvas');
+    c.width = c.height = T; const ctx = c.getContext('2d');
+
+    const base = ctx.createLinearGradient(0, 0, 0, T);
+    base.addColorStop(0,   '#2255cc');
+    base.addColorStop(0.3, '#1a44bb');
+    base.addColorStop(0.6, '#1840b8');
+    base.addColorStop(1,   '#2255cc');
+    ctx.fillStyle = base; ctx.fillRect(0, 0, T, T);
+
+    const bands = [
+      {y:0,  h:70,  col:'#2a65dd',a:.4},{y:70, h:50,  col:'#1238a8',a:.35},
+      {y:120,h:80,  col:'#2060d0',a:.3},{y:200,h:45,  col:'#1030a0',a:.4},
+      {y:245,h:90,  col:'#1c50c8',a:.28},{y:335,h:55, col:'#0e2898',a:.38},
+      {y:390,h:75,  col:'#1a48c0',a:.3},{y:465,h:50,  col:'#122898',a:.35},
+      {y:515,h:100, col:'#2258cc',a:.25},{y:615,h:60, col:'#1030a0',a:.38},
+      {y:675,h:80,  col:'#1c4ec8',a:.3},{y:755,h:55, col:'#0e2898',a:.35},
+      {y:810,h:90,  col:'#2055c8',a:.28},{y:900,h:60, col:'#1238a8',a:.35},
+      {y:960,h:64,  col:'#1c4ec8',a:.3},
+    ];
+    bands.forEach(b=>{
+      const r=parseInt(b.col.slice(1,3),16),g=parseInt(b.col.slice(3,5),16),bl=parseInt(b.col.slice(5,7),16);
+      ctx.fillStyle=`rgba(${r},${g},${bl},${b.a})`; ctx.fillRect(0,b.y,T,b.h);
+    });
+
+    // Great Dark Spot
+    const gx=T*.55, gy=T*.38;
+    const gd=ctx.createRadialGradient(gx,gy,0,gx,gy,65);
+    gd.addColorStop(0,'rgba(5,15,80,0.8)');gd.addColorStop(.5,'rgba(8,20,90,0.55)');gd.addColorStop(1,'rgba(8,20,90,0)');
+    ctx.save(); ctx.translate(gx,gy); ctx.scale(1.7,1); ctx.beginPath(); ctx.arc(0,0,65,0,Math.PI*2); ctx.fillStyle=gd; ctx.fill(); ctx.restore();
+
+    // Bright wispy clouds
+    let s=99;const rng=()=>{s=(s*1664525+1013904223)&0xffffffff;return (s>>>0)/0xffffffff;};
+    for(let i=0;i<12;i++){const cx=rng()*T,cy=rng()*T,cr=rng()*22+8;const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,cr);cg.addColorStop(0,'rgba(160,200,255,0.45)');cg.addColorStop(1,'rgba(160,200,255,0)');ctx.save();ctx.translate(cx,cy);ctx.scale(2.5,1);ctx.beginPath();ctx.arc(0,0,cr,0,Math.PI*2);ctx.fillStyle=cg;ctx.fill();ctx.restore();}
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 96, 96),
+    new THREE.MeshStandardMaterial({ map: makeTexture(), roughness:.5, metalness:.0, color: new THREE.Color(0xd0e0ff) })
+  );
+  planet.rotation.z = 0.494; // 28.3° tilt
+  scene.add(planet);
+
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.07,32,32),new THREE.MeshBasicMaterial({color:0x2050c0,transparent:true,opacity:.06,side:THREE.BackSide})));
+
+  const sp=[];for(let i=0;i<1400;i++){const t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1),r=45+Math.random()*25;sp.push(r*Math.sin(p)*Math.cos(t),r*Math.sin(p)*Math.sin(t),r*Math.cos(p));}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.14,sizeAttenuation:true})));
+
+  let drag=false,px=0,py=0,vx=0,vy=0,rx=0,ry=0;
+  canvas.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;vx=vy=0;canvas.style.cursor='grabbing';},{passive:true});
+  canvas.addEventListener('mousemove',e=>{if(!drag)return;vx=(e.clientX-px)*.008;vy=(e.clientY-py)*.008;ry+=vx;rx+=vy;rx=Math.max(-1.2,Math.min(1.2,rx));px=e.clientX;py=e.clientY;},{passive:true});
+  canvas.addEventListener('mouseup',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('mouseleave',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('touchstart',e=>{drag=true;px=e.touches[0].clientX;py=e.touches[0].clientY;vx=vy=0;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(!drag)return;vx=(e.touches[0].clientX-px)*.008;vy=(e.touches[0].clientY-py)*.008;ry+=vx;rx+=vy;rx=Math.max(-1.2,Math.min(1.2,rx));px=e.touches[0].clientX;py=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',()=>{drag=false;});
+
+  let f=0;
+  (function animate(){requestAnimationFrame(animate);f++;
+    if(!drag){vx*=.92;vy*=.92;ry+=vx;rx+=vy;if(Math.abs(vx)<.0004&&Math.abs(vy)<.0004){ry+=.0016;vx=vy=0;}}
+    planet.rotation.y=ry; planet.rotation.x=rx;
+    planet.position.y=Math.sin(f*.006)*.008;
+    renderer.render(scene,camera);})();
+
+  window.addEventListener('resize',()=>{const s=Math.min(canvas.parentElement.clientWidth,500);canvas.style.width=s+'px';canvas.style.height=s+'px';renderer.setSize(s,s);});
+})();
+});
+</script>
+<script>
+  const bars=document.querySelectorAll('.atmo-bar-fill');
+  const targets=Array.from(bars).map(b=>b.style.width);
+  bars.forEach(b=>b.style.width='0');
+  new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){bars.forEach((b,i)=>b.style.width=targets[i]);}});},{threshold:.3}).observe(document.querySelector('.info-box'));
+</script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Space Explorer – Fun Facts</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700;800&family=Orbitron:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    #star-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    body {
+      background-color: transparent !important;
+      color: #e0e0f0;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .nav-logo, .fact-card .title, .fact-card .number {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Exo 2', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #c084fc;
+      letter-spacing: 1px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-family: 'Exo 2', sans-serif;
+      font-size: 1rem;
+      color: #ffffff;
+      text-decoration: none;
+      transition: color 0.3s;
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active { color: #c084fc; }
+
+    @media (max-width: 640px) {
+      .navbar { padding: .75rem 1.2rem; }
+      .nav-links { gap: 1rem; }
+      .nav-links a { font-size: .65rem; }
+    }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 4rem 2rem 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero h1 {
+      font-size: 2.6rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #c084fc, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero p {
+      color: #9090b0;
+      font-size: 1.05rem;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* ── Grid ── */
+    .facts-section {
+      max-width: 1100px;
+      margin: 3rem auto;
+      padding: 0 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .facts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* ── Card ── */
+    .fact-card {
+      background: rgba(16, 16, 42, 0.75);
+      border: 1px solid #2a2a4a;
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem;
+      transition: transform 0.2s, border-color 0.2s;
+      cursor: default;
+      backdrop-filter: blur(6px);
+    }
+
+    .fact-card:hover {
+      transform: translateY(-4px);
+      border-color: #7c5cbf;
+    }
+
+    .fact-card .icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+      display: block;
+    }
+
+    .fact-card .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #7070a0;
+      margin-bottom: 0.4rem;
+    }
+
+    .fact-card .number {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+      line-height: 1.2;
+    }
+
+    .fact-card .title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 0.5rem;
+    }
+
+    .fact-card .desc {
+      font-size: 0.875rem;
+      color: #8888aa;
+      line-height: 1.6;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: #4a4a6a;
+      font-size: 0.82rem;
+      border-top: 1px solid #1a1a30;
+      margin-top: 3rem;
+      position: relative;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="star-bg"></canvas>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-logo">🚀 Space Explorer</div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="planets.html">Planets</a></li>
+      <li><a href="stars.html">Stars &amp; Galaxies</a></li>
+      <li><a href="facts.html" class="active">Fun Facts</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Fun Facts</h1>
+    <p>Mind-blowing facts about the universe that will leave you starstruck.</p>
+  </div>
+
+  <!-- Facts Grid -->
+  <section class="facts-section">
+    <div class="facts-grid">
+
+      <div class="fact-card">
+        <span class="icon">☀️</span>
+        <div class="label">The Sun</div>
+        <div class="number">1,300,000×</div>
+        <div class="desc">About 1.3 million Earths could fit inside the Sun.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">💡</span>
+        <div class="label">Speed of Light</div>
+        <div class="title">8 min 20 sec</div>
+        <div class="desc">That's how long sunlight takes to travel from the Sun to Earth — 150 million km.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">❄️</span>
+        <div class="label">Space Temperature</div>
+        <div class="number">−270.45°C</div>
+        <div class="desc">The average temperature of outer space, just barely above absolute zero.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🪐</span>
+        <div class="label">Saturn's Rings</div>
+        <div class="title">282,000 km wide</div>
+        <div class="desc">Saturn's rings are enormous in width but only 10–30 metres thick — like a sheet of paper scaled up.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">✨</span>
+        <div class="label">Observable Universe</div>
+        <div class="number">2 Trillion+</div>
+        <div class="desc">Estimated number of galaxies in the observable universe — each holding billions of stars.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">👣</span>
+        <div class="label">Moon Footprints</div>
+        <div class="title">Last millions of years</div>
+        <div class="desc">Neil Armstrong's footprints on the Moon will remain for millions of years — no wind or rain to erase them.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">👁️</span>
+        <div class="label">Night Sky</div>
+        <div class="number">~9,000</div>
+        <div class="desc">Stars visible to the naked eye on a perfectly clear night, without any telescope.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">⚫</span>
+        <div class="label">Black Holes</div>
+        <div class="title">Time slows down nearby</div>
+        <div class="desc">Gravity near a black hole is so extreme that time itself passes more slowly — gravitational time dilation.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🛸</span>
+        <div class="label">Voyager 1</div>
+        <div class="title">Farthest human-made object</div>
+        <div class="desc">Launched in 1977, Voyager 1 is over 24 billion km from Earth and still sending signals home.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🧑‍🚀</span>
+        <div class="label">Astronauts</div>
+        <div class="title">Grow taller in space</div>
+        <div class="desc">Without gravity compressing the spine, astronauts can grow up to 3 cm taller while in space.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌋</span>
+        <div class="label">Olympus Mons</div>
+        <div class="number">21.9 km</div>
+        <div class="desc">The tallest volcano in the solar system sits on Mars — nearly 3× the height of Mount Everest.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">💨</span>
+        <div class="label">Neptune's Winds</div>
+        <div class="number">2,100 km/h</div>
+        <div class="desc">Neptune has the fastest winds in the solar system — strong enough to shred anything in their path.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌊</span>
+        <div class="label">Europa</div>
+        <div class="title">Ocean beneath the ice</div>
+        <div class="desc">Jupiter's moon Europa may have a liquid water ocean beneath its icy crust — a top candidate for extraterrestrial life.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🔭</span>
+        <div class="label">James Webb Telescope</div>
+        <div class="title">Sees 13.6 billion years back</div>
+        <div class="desc">The JWST can observe light from just 200 million years after the Big Bang, revealing the universe's earliest galaxies.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌙</span>
+        <div class="label">The Moon</div>
+        <div class="title">Drifting away from Earth</div>
+        <div class="desc">The Moon moves about 3.8 cm farther from Earth every year due to tidal interactions.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🎵</span>
+        <div class="label">Space is silent</div>
+        <div class="title">No medium for sound</div>
+        <div class="desc">Sound needs matter to travel through. In the vacuum of space, no one can hear anything — not even an explosion.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">💎</span>
+        <div class="label">Diamond Rain</div>
+        <div class="title">On Neptune &amp; Uranus</div>
+        <div class="desc">The extreme pressure inside Neptune and Uranus may compress carbon into actual diamonds that rain down toward the core.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌞</span>
+        <div class="label">Solar Mass</div>
+        <div class="number">99.86%</div>
+        <div class="desc">The Sun contains 99.86% of all the mass in our entire solar system — everything else is just a tiny fraction.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🧲</span>
+        <div class="label">Neutron Stars</div>
+        <div class="title">Densest objects known</div>
+        <div class="desc">A teaspoon of neutron star material would weigh about 10 billion tonnes — as heavy as a mountain.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🪨</span>
+        <div class="label">Asteroid Belt</div>
+        <div class="title">Mostly empty space</div>
+        <div class="desc">Despite millions of asteroids, the asteroid belt is so spread out that spacecraft pass through it with almost no risk of collision.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌌</span>
+        <div class="label">Milky Way</div>
+        <div class="number">100,000 ly</div>
+        <div class="desc">Our galaxy is about 100,000 light-years wide. At the speed of light, it would take 100,000 years to cross it.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🔥</span>
+        <div class="label">Venus</div>
+        <div class="number">465°C</div>
+        <div class="desc">Venus is hotter than Mercury despite being farther from the Sun — its thick CO₂ atmosphere traps heat like a furnace.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">⏳</span>
+        <div class="label">Age of the Universe</div>
+        <div class="number">13.8 billion yrs</div>
+        <div class="desc">The Big Bang happened about 13.8 billion years ago. Our solar system formed roughly 9 billion years later.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🪄</span>
+        <div class="label">Dark Matter</div>
+        <div class="number">27%</div>
+        <div class="desc">About 27% of the universe is dark matter — invisible, undetectable directly, yet it holds galaxies together.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌀</span>
+        <div class="label">Jupiter's Great Red Spot</div>
+        <div class="title">A storm for 350+ years</div>
+        <div class="desc">Jupiter's Great Red Spot is a storm larger than Earth that has been raging continuously for at least 350 years.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🕳️</span>
+        <div class="label">Event Horizon</div>
+        <div class="title">Point of no return</div>
+        <div class="desc">Once anything crosses a black hole's event horizon — including light — it can never escape. Not even information gets out.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌍</span>
+        <div class="label">Earth's Speed</div>
+        <div class="number">107,000 km/h</div>
+        <div class="desc">Earth orbits the Sun at about 107,000 km/h. You're hurtling through space right now without feeling a thing.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🧊</span>
+        <div class="label">Pluto's Heart</div>
+        <div class="title">A nitrogen ice plain</div>
+        <div class="desc">The heart-shaped region on Pluto, called Tombaugh Regio, is a vast plain of nitrogen ice that reflects sunlight brightly.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🔆</span>
+        <div class="label">The Sun's Core</div>
+        <div class="number">15,000,000°C</div>
+        <div class="desc">The Sun's core reaches 15 million degrees Celsius — hot enough to fuse hydrogen atoms into helium and release enormous energy.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🪸</span>
+        <div class="label">Titan's Lakes</div>
+        <div class="title">Liquid methane seas</div>
+        <div class="desc">Saturn's moon Titan has lakes and rivers — but they're filled with liquid methane, not water. It even has methane rain.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">📡</span>
+        <div class="label">Cosmic Microwave Background</div>
+        <div class="title">Echo of the Big Bang</div>
+        <div class="desc">The faint radio glow filling the entire sky is leftover radiation from the Big Bang, still detectable 13.8 billion years later.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌠</span>
+        <div class="label">Shooting Stars</div>
+        <div class="title">Not actually stars</div>
+        <div class="desc">Shooting stars are tiny meteoroids — often grain-of-sand sized — burning up in Earth's atmosphere at up to 70 km/s.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🪐</span>
+        <div class="label">Saturn's Density</div>
+        <div class="title">It would float on water</div>
+        <div class="desc">Saturn is so low in density that if you could find a bathtub large enough, the entire planet would float on water.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌋</span>
+        <div class="label">Io's Volcanoes</div>
+        <div class="title">Most volcanic body</div>
+        <div class="desc">Jupiter's moon Io is the most volcanically active body in the solar system, with hundreds of active volcanoes erupting constantly.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🧬</span>
+        <div class="label">Stardust in You</div>
+        <div class="title">You are literally cosmic</div>
+        <div class="desc">Every atom of carbon, oxygen, iron, and calcium in your body was forged inside dying stars billions of years ago.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🔭</span>
+        <div class="label">Andromeda Galaxy</div>
+        <div class="number">2.5 million ly</div>
+        <div class="desc">Andromeda is the farthest thing visible to the naked eye — the light you see left it 2.5 million years ago.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">⚡</span>
+        <div class="label">Pulsars</div>
+        <div class="title">Nature's perfect clocks</div>
+        <div class="desc">Pulsars are rotating neutron stars that emit beams of radio waves. Some spin 700 times per second with clock-like precision.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🌐</span>
+        <div class="label">Universe Expansion</div>
+        <div class="title">Faster than light</div>
+        <div class="desc">The universe is expanding so fast that distant galaxies recede from us faster than the speed of light — we'll never reach them.</div>
+      </div>
+
+      <div class="fact-card">
+        <span class="icon">🪖</span>
+        <div class="label">Mars Dust Storms</div>
+        <div class="title">Cover the entire planet</div>
+        <div class="desc">Mars experiences global dust storms that can blanket the entire planet for months, blocking sunlight and dropping temperatures drastically.</div>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    © 2024 Space Explorer · Exploring the cosmos, one fact at a time 🚀
+  </footer>
+
+  <script>
+  (function(){
+    const c = document.getElementById('star-bg');
+    const ctx = c.getContext('2d');
+    let W, H, stars = [];
+    function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+    for (let i = 0; i < 500; i++) {
+      stars.push({
+        x: Math.random(), y: Math.random(),
+        r: Math.random() * 1.4 + .2,
+        speed: Math.random() * .00015 + .00005,
+        phase: Math.random() * Math.PI * 2,
+        color: ['#ffffff','#ffe8c0','#c0d0ff','#ffd0ff'][Math.floor(Math.random() * 4)]
+      });
+    }
+    let frame = 0;
+    function draw() {
+      requestAnimationFrame(draw);
+      ctx.fillStyle = '#0a0a1a';
+      ctx.fillRect(0, 0, W, H);
+      frame++;
+      stars.forEach(s => {
+        const alpha = .3 + .7 * (.5 + .5 * Math.sin(frame * s.speed * 300 + s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = alpha;
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+    draw();
+  })();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,226 @@
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700;800&family=Orbitron:wght@700;800&display=swap');
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Exo 2', sans-serif;
+  background-color: #0a0a1a;
+  color: #ffffff;
+}
+
+/* NAVBAR */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 50px;
+  background-color: rgba(0, 0, 0, 0.6);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.nav-logo {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #c084fc;
+  letter-spacing: 1px;
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  gap: 30px;
+}
+
+.nav-links a {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 1rem;
+  transition: color 0.3s;
+}
+
+.nav-links a:hover {
+  color: #c084fc;
+}
+
+/* HERO */
+.hero {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #1a0533 0%, #0a0a1a 70%);
+  position: relative;
+}
+
+.hero-content {
+  padding: 20px;
+}
+
+.hero-content h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 4rem;
+  font-weight: 800;
+  margin-bottom: 20px;
+  line-height: 1.2;
+}
+.highlight {
+  color: #c084fc;
+}
+
+.hero-content p {
+  font-size: 1.3rem;
+  color: #a0a0b0;
+  margin-bottom: 35px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.btn {
+  display: inline-block;
+  padding: 14px 36px;
+  background-color: #c084fc;
+  color: #ffffff;
+  text-decoration: none;
+  border-radius: 50px;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: background 0.3s, transform 0.2s;
+}
+
+.btn:hover {
+  background-color: #a855f7;
+  transform: scale(1.05);
+}
+
+/* PLANETS */
+.planets {
+  padding: 100px 50px;
+  text-align: center;
+}
+
+.section-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: 15px;
+}
+
+.section-subtitle {
+  font-size: 1.1rem;
+  color: #a0a0b0;
+  margin-bottom: 60px;
+}
+
+.planets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.planet-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 30px 20px;
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.planet-card:hover {
+  transform: translateY(-8px);
+  border-color: #c084fc;
+}
+
+.planet-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin: 0 auto 20px;
+}
+
+.planet-card h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #ffffff;
+}
+
+.planet-card p {
+  font-size: 0.95rem;
+  color: #a0a0b0;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.planet-fact {
+  font-size: 0.85rem;
+  color: #c084fc;
+  font-weight: 600;
+  background: rgba(192, 132, 252, 0.1);
+  padding: 8px 14px;
+  border-radius: 50px;
+  display: inline-block;
+}
+/* PLANETS PAGE */
+.planets-page {
+  padding: 80px 50px;
+  text-align: center;
+}
+
+.planet-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 30px 20px;
+  transition: transform 0.3s, border-color 0.3s;
+  text-decoration: none;
+  color: #ffffff;
+  display: block;
+}
+
+.planet-card:hover {
+  transform: translateY(-8px);
+  border-color: #c084fc;
+}
+/* EXTRA INFO SECTIONS */
+.drag-hint {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #a0a0b0;
+  margin-top: 12px;
+}
+
+.info-section {
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid #c084fc;
+  border-radius: 0 12px 12px 0;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.info-section h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.info-section p {
+  font-size: 0.95rem;
+  color: #a0a0b0;
+  line-height: 1.8;
+}

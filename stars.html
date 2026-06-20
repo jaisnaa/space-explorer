@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Stars & The Universe — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #04040f;
+      --surface:  #07071a;
+      --card:     #0c0c22;
+      --border:   #181840;
+      --accent:   #c084fc;
+      --gold:     #e879f9;
+      --blue:     #60a5fa;
+      --pink:     #f472b6;
+      --teal:     #2dd4bf;
+      --red:      #f87171;
+      --text:     #e8e8f8;
+      --muted:    #9090b0;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Exo 2', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+    #star-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 50px;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .nav-logo {
+      font-family: 'Exo 2', sans-serif; font-size: 1.5rem; font-weight: 800;
+      color: #c084fc; letter-spacing: 1px;
+      flex-shrink: 0;
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .nav-links { display: flex; align-items: center; gap: 30px; list-style: none; }
+    .nav-links li { display: flex; }
+    .nav-links a {
+      font-family: 'Exo 2', sans-serif; font-size: 1rem;
+      color: #ffffff; text-decoration: none;
+      transition: color 0.3s; white-space: nowrap;
+    }
+    .nav-links a:hover { color: #c084fc; }
+    .nav-links a.active { color: #c084fc; }
+    @media (max-width: 640px) {
+      .navbar { padding: .75rem 1.2rem; }
+      .nav-links { gap: 1rem; }
+      .nav-links a { font-size: .65rem; }
+    }
+
+    .hero {
+      position: relative; z-index: 1; min-height: 100vh;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      text-align: center; padding: 8rem 5vw 5rem;
+    }
+    .hero-eyebrow {
+      font-family: 'Orbitron', sans-serif; font-size: .65rem;
+      letter-spacing: .3em; color: #c084fc; text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+    }
+    .hero-eyebrow::before,
+    .hero-eyebrow::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c084fc); max-width: 80px; }
+    .hero-eyebrow::after { background: linear-gradient(90deg, #c084fc, transparent); }
+    .hero h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(3rem, 8vw, 7rem); font-weight: 900; line-height: 1;
+      letter-spacing: -.02em; margin-bottom: 1.5rem;
+    }
+    /* ── CHANGED: Stars = pure white, Universe = white→purple ── */
+    .hero h1 .word-stars {
+      color: #ffffff;
+      -webkit-text-fill-color: #ffffff;
+    }
+    .hero h1 .word-universe {
+      background: linear-gradient(135deg, #ffffff 0%, #c084fc 60%, #a855f7 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      display: block;
+    }
+    .hero-sub {
+      font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 300;
+      color: var(--muted); max-width: 620px; line-height: 1.8; margin-bottom: 3rem;
+    }
+    .hero-numbers {
+      display: flex; gap: 0; flex-wrap: wrap; justify-content: center;
+      border: 1px solid var(--border); border-radius: 14px;
+      background: rgba(12,12,34,.6); backdrop-filter: blur(8px); overflow: hidden;
+    }
+    .hero-num {
+      padding: 1.5rem 2.5rem; border-right: 1px solid var(--border);
+      text-align: center; flex: 1; min-width: 160px;
+    }
+    .hero-num:last-child { border-right: none; }
+    .hero-num-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 900;
+      color: #c084fc; line-height: 1; margin-bottom: .3rem;
+    }
+    .hero-num-label { font-size: .75rem; color: var(--muted); letter-spacing: .08em; }
+    .scroll-cue {
+      position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: .4rem;
+      color: var(--muted); font-size: .6rem; letter-spacing: .2em;
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(7px); }
+    }
+
+    .section-wrap { position: relative; z-index: 1; }
+    .content-section { padding: 6rem 5vw; }
+    .content-section.alt { background: rgba(7,7,26,.7); }
+    .section-kicker {
+      font-family: 'Orbitron', sans-serif; font-size: .6rem;
+      letter-spacing: .3em; text-transform: uppercase; margin-bottom: .75rem;
+    }
+    .section-heading {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.6rem, 3.5vw, 2.8rem); font-weight: 900;
+      line-height: 1.1; margin-bottom: 1rem;
+    }
+    .section-deck { font-size: 1.05rem; color: var(--muted); line-height: 1.8; max-width: 640px; margin-bottom: 3rem; }
+
+    .star-types {
+      display: flex; flex-wrap: wrap; gap: 1.25rem;
+    }
+    .star-type-card { background: var(--card); padding: 2rem 1.5rem; position: relative; overflow: hidden; transition: background .25s, border-color .25s; flex: 1 1 220px; max-width: 320px; border: 1px solid var(--border); border-radius: 16px; }
+    .star-type-card:hover { border-color: var(--accent); }
+    .star-type-card:hover { background: #101030; }
+    .star-type-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .st-o::before { background: #b0c8ff; } .st-b::before { background: #c8d8ff; }
+    .st-a::before { background: #ddeeff; } .st-f::before { background: #fff8e8; }
+    .st-g::before { background: #ffd080; } .st-k::before { background: #ff9844; }
+    .st-m::before { background: #ff6644; }
+    .star-class { font-family: 'Orbitron', sans-serif; font-size: 2.5rem; font-weight: 900; line-height: 1; margin-bottom: .5rem; }
+    .st-o .star-class { color: #b0c8ff; } .st-b .star-class { color: #c8d8ff; }
+    .st-a .star-class { color: #ddeeff; } .st-f .star-class { color: #fff8e8; }
+    .st-g .star-class { color: #ffd080; } .st-k .star-class { color: #ff9844; }
+    .st-m .star-class { color: #ff6644; }
+    .star-type-name { font-family: 'Orbitron', sans-serif; font-size: .7rem; letter-spacing: .1em; color: var(--muted); margin-bottom: 1rem; }
+    .star-type-temp { font-size: .8rem; color: var(--text); font-weight: 600; margin-bottom: .4rem; }
+    .star-type-ex { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+    .star-type-card.mnemonic { display: flex; flex-direction: column; justify-content: center; background: #0a0a20; }
+    .mnemonic-label { font-family: 'Orbitron', sans-serif; font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: .9rem; }
+    .mnemonic-phrase { font-size: 1.15rem; font-weight: 600; line-height: 1.6; color: var(--text); margin-bottom: .9rem; }
+    .mnemonic-phrase .mletter { color: #c084fc; }
+    .mnemonic-note { font-size: .75rem; color: var(--muted); line-height: 1.5; font-style: italic; }
+
+    .lifecycle-track {
+      display: flex; gap: 0; overflow-x: auto;
+      border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 0;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .lc-step { flex: 1; min-width: 160px; padding: 2rem 1.25rem; border-right: 1px solid var(--border); position: relative; text-align: center; }
+    .lc-step:last-child { border-right: none; }
+    .lc-icon { font-size: 2.2rem; margin-bottom: .75rem; }
+    .lc-name { font-family: 'Orbitron', sans-serif; font-size: .7rem; font-weight: 700; color: var(--text); letter-spacing: .05em; margin-bottom: .4rem; }
+    .lc-time { font-family: 'Orbitron', sans-serif; font-size: .6rem; color: #c084fc; letter-spacing: .08em; margin-bottom: .6rem; }
+    .lc-desc { font-size: .75rem; color: var(--muted); line-height: 1.55; }
+    .lc-arrow { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; background: var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .65rem; color: var(--muted); z-index: 1; }
+    .lc-step:last-child .lc-arrow { display: none; }
+
+    .milkyway-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+    .milkyway-canvas-wrap { display: flex; justify-content: center; align-items: center; }
+    #mw-canvas { width: 100%; max-width: 460px; border-radius: 50%; filter: drop-shadow(0 0 50px rgba(192,132,252,.2)); }
+    .milkyway-facts { display: flex; flex-direction: column; gap: 1.5rem; }
+    .mw-fact { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; display: flex; gap: 1rem; align-items: flex-start; transition: border-color .2s; }
+    .mw-fact:hover { border-color: var(--accent); }
+    .mw-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .mw-fact-title { font-family: 'Orbitron', sans-serif; font-size: .7rem; color: var(--accent); letter-spacing: .08em; margin-bottom: .3rem; }
+    .mw-fact-text { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+
+    .galaxy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+    .galaxy-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: transform .25s, border-color .25s; }
+    .galaxy-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .galaxy-visual { height: 180px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .galaxy-visual canvas { width: 100%; height: 100%; }
+    .galaxy-body { padding: 1.5rem; }
+    .galaxy-type-label { font-family: 'Orbitron', sans-serif; font-size: .65rem; letter-spacing: .2em; margin-bottom: .5rem; }
+    .galaxy-name { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: .75rem; }
+    .galaxy-desc { font-size: .85rem; color: var(--muted); line-height: 1.65; }
+    .galaxy-example { font-size: .75rem; color: var(--muted); margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+    .galaxy-example span { color: var(--text); }
+
+    .bh-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+    .bh-canvas-wrap { display: flex; justify-content: center; }
+    #bh-canvas { width: 100%; max-width: 420px; filter: drop-shadow(0 0 60px rgba(248,113,113,.25)); }
+    .bh-types { display: flex; flex-direction: column; gap: 1.25rem; margin-top: 2rem; }
+    .bh-type { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; border-left: 3px solid; }
+    .bh-type.stellar { border-left-color: #f87171; } .bh-type.intermediate { border-left-color: #fb923c; }
+    .bh-type.supermassive { border-left-color: #c084fc; } .bh-type.primordial { border-left-color: #a855f7; }
+    .bh-type-name { font-family: 'Orbitron', sans-serif; font-size: .75rem; font-weight: 700; margin-bottom: .3rem; }
+    .bh-type.stellar .bh-type-name { color: #f87171; } .bh-type.intermediate .bh-type-name { color: #fb923c; }
+    .bh-type.supermassive .bh-type-name { color: #c084fc; } .bh-type.primordial .bh-type-name { color: #a855f7; }
+    .bh-type-mass { font-size: .7rem; color: var(--muted); margin-bottom: .5rem; }
+    .bh-type-desc { font-size: .83rem; color: var(--muted); line-height: 1.6; }
+
+    .nebula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .nebula-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: transform .25s, border-color .25s; }
+    .nebula-card:hover { transform: translateY(-4px); }
+    .nebula-visual { height: 200px; position: relative; }
+    .nebula-visual canvas { width: 100%; height: 100%; display: block; }
+    .nebula-body { padding: 1.5rem; }
+    .nebula-type-tag { display: inline-block; font-family: 'Orbitron', sans-serif; font-size: .6rem; letter-spacing: .12em; padding: .25rem .7rem; border-radius: 20px; border: 1px solid; margin-bottom: .75rem; }
+    .nebula-name { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: .6rem; }
+    .nebula-desc { font-size: .85rem; color: var(--muted); line-height: 1.65; }
+
+    .scale-section { text-align: center; }
+    .scale-bar-wrap { max-width: 900px; margin: 0 auto; }
+    .scale-item { margin-bottom: 1.5rem; }
+    .scale-item-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .5rem; }
+    .scale-item-name { font-family: 'Orbitron', sans-serif; font-size: .72rem; letter-spacing: .1em; color: var(--text); }
+    .scale-item-val { font-size: .75rem; color: var(--muted); }
+    .scale-bar-bg { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .scale-bar-fill { height: 100%; border-radius: 4px; transition: width 1.5s cubic-bezier(.22,.61,.36,1); }
+
+    .facts-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+    .fact-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; display: flex; gap: 1rem; align-items: flex-start; transition: border-color .2s, transform .2s; }
+    .fact-card:hover { transform: translateY(-3px); }
+    .fact-emoji { font-size: 1.6rem; flex-shrink: 0; }
+    .fact-title { font-family: 'Orbitron', sans-serif; font-size: .7rem; letter-spacing: .05em; margin-bottom: .4rem; }
+    .fact-text { font-size: .85rem; color: var(--muted); line-height: 1.65; }
+
+    footer { position: relative; z-index: 1; background: rgba(7,7,26,.9); border-top: 1px solid var(--border); padding: 2.5rem 5vw; display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+    .footer-logo { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700; }
+    .footer-logo span { color: var(--accent); }
+    .footer-links { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+    .footer-links a { font-family: 'Orbitron', sans-serif; font-size: .65rem; letter-spacing: .1em; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-copy { font-size: .8rem; color: var(--muted); opacity: .6; }
+
+    @media (max-width: 800px) {
+      .milkyway-layout, .bh-layout { grid-template-columns: 1fr; }
+      .hero-numbers { flex-direction: column; }
+      .hero-num { border-right: none; border-bottom: 1px solid var(--border); }
+      .hero-num:last-child { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="star-bg"></canvas>
+
+<nav class="navbar">
+  <div class="nav-logo">🚀 Space Explorer</div>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="planets.html">Planets</a></li>
+    <li><a href="stars.html" class="active">Stars &amp; Galaxies</a></li>
+    <li><a href="facts.html">Fun Facts</a></li>
+  </ul>
+</nav>
+
+<div class="section-wrap">
+<section class="hero">
+  <div class="hero-eyebrow">The Observable Universe</div>
+  <h1>
+    <span class="word-stars">Stars</span>
+    <span class="word-universe">&amp; The Universe</span>
+  </h1>
+  <p class="hero-sub">From the nuclear furnaces that light the night sky to the supermassive voids that swallow light itself — a journey through the cosmos at every scale.</p>
+  <div class="hero-numbers">
+    <div class="hero-num"><div class="hero-num-val">200B+</div><div class="hero-num-label">Stars in the Milky Way</div></div>
+    <div class="hero-num"><div class="hero-num-val">2 trillion</div><div class="hero-num-label">Galaxies in observable universe</div></div>
+    <div class="hero-num"><div class="hero-num-val">13.8 Gyr</div><div class="hero-num-label">Age of the universe</div></div>
+    <div class="hero-num"><div class="hero-num-val">93 Bly</div><div class="hero-num-label">Diameter of observable universe</div></div>
+  </div>
+  <div class="scroll-cue">EXPLORE<svg width="14" height="20" viewBox="0 0 14 20" fill="none"><path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+</section>
+
+<section class="content-section" id="star-types">
+  <div class="section-kicker" style="color:#c084fc">Harvard Spectral Classification</div>
+  <h2 class="section-heading">Types of Stars</h2>
+  <p class="section-deck">Stars are classified by their surface temperature — the hotter the star, the bluer its light. The Morgan–Keenan system uses letters O, B, A, F, G, K, M from hottest to coolest. Our Sun is a G-type yellow dwarf.</p>
+  <div class="star-types">
+    <div class="star-type-card st-o"><div class="star-class">O</div><div class="star-type-name">Blue Supergiant</div><div class="star-type-temp">30,000 – 60,000 K</div><div class="star-type-ex">Brightest, rarest, short-lived. Burn out in millions of years.<br><em>Example: Naos (ζ Puppis)</em></div></div>
+    <div class="star-type-card st-b"><div class="star-class">B</div><div class="star-type-name">Blue-White Giant</div><div class="star-type-temp">10,000 – 30,000 K</div><div class="star-type-ex">Extremely luminous, massive, ionise surrounding nebulae.<br><em>Example: Rigel, Spica</em></div></div>
+    <div class="star-type-card st-a"><div class="star-class">A</div><div class="star-type-name">White Star</div><div class="star-type-temp">7,500 – 10,000 K</div><div class="star-type-ex">Strong hydrogen lines. Some of the most recognisable naked-eye stars.<br><em>Example: Sirius, Vega</em></div></div>
+    <div class="star-type-card st-f"><div class="star-class">F</div><div class="star-type-name">Yellow-White Star</div><div class="star-type-temp">6,000 – 7,500 K</div><div class="star-type-ex">Slightly hotter than the Sun with calcium and iron spectral lines.<br><em>Example: Procyon, Polaris</em></div></div>
+    <div class="star-type-card st-g"><div class="star-class">G</div><div class="star-type-name">Yellow Dwarf</div><div class="star-type-temp">5,200 – 6,000 K</div><div class="star-type-ex">Long-lived, stable main-sequence stars — life-friendly habitable zones.<br><em>Example: Our Sun, Tau Ceti</em></div></div>
+    <div class="star-type-card st-k"><div class="star-class">K</div><div class="star-type-name">Orange Dwarf</div><div class="star-type-temp">3,700 – 5,200 K</div><div class="star-type-ex">Long-lived with stable activity — possibly the best stars for life.<br><em>Example: Alpha Centauri B, Epsilon Eridani</em></div></div>
+    <div class="star-type-card st-m"><div class="star-class">M</div><div class="star-type-name">Red Dwarf</div><div class="star-type-temp">2,400 – 3,700 K</div><div class="star-type-ex">Most common stars (70% of all stars). Burn for trillions of years.<br><em>Example: Proxima Centauri, Barnard's Star</em></div></div>
+  </div>
+</section>
+
+<section class="content-section alt" id="lifecycle">
+  <div class="section-kicker" style="color:var(--accent)">From Birth to Death</div>
+  <h2 class="section-heading">A Star's Life Cycle</h2>
+  <p class="section-deck">Every star follows a path dictated by one variable: mass. Low-mass stars like our Sun die quietly as white dwarfs. Massive stars explode as supernovae and may leave behind neutron stars or black holes.</p>
+  <div class="lifecycle-track">
+    <div class="lc-step"><div class="lc-arrow">→</div><div class="lc-icon">☁️</div><div class="lc-name">Nebula</div><div class="lc-time">Millions of years</div><div class="lc-desc">Giant clouds of hydrogen and dust collapse under gravity, heating as they compress.</div></div>
+    <div class="lc-step"><div class="lc-arrow">→</div><div class="lc-icon">🔴</div><div class="lc-name">Protostar</div><div class="lc-time">100,000 years</div><div class="lc-desc">The core reaches ~10 million K, triggering hydrogen fusion. A star is born.</div></div>
+    <div class="lc-step"><div class="lc-arrow">→</div><div class="lc-icon">⭐</div><div class="lc-name">Main Sequence</div><div class="lc-time">Millions–Trillions yrs</div><div class="lc-desc">Stable hydrogen fusion in the core. Our Sun has 5 billion years remaining here.</div></div>
+    <div class="lc-step"><div class="lc-arrow">→</div><div class="lc-icon">🌟</div><div class="lc-name">Red Giant / Supergiant</div><div class="lc-time">Millions of years</div><div class="lc-desc">Core hydrogen exhausted. Star swells enormously, fusing helium and heavier elements.</div></div>
+    <div class="lc-step"><div class="lc-arrow">→</div><div class="lc-icon">💥</div><div class="lc-name">Supernova / Planetary Nebula</div><div class="lc-time">Seconds – weeks</div><div class="lc-desc">Massive stars explode as supernovae. Sun-like stars shed outer layers as a planetary nebula.</div></div>
+    <div class="lc-step"><div class="lc-icon">🌑</div><div class="lc-name">Remnant</div><div class="lc-time">Forever</div><div class="lc-desc">What remains: a white dwarf, neutron star, or black hole — depending on the original mass.</div></div>
+  </div>
+</section>
+
+<section class="content-section" id="milkyway">
+  <div class="milkyway-layout">
+    <div>
+      <div class="section-kicker" style="color:var(--teal)">Our Home Galaxy</div>
+      <h2 class="section-heading">The Milky Way</h2>
+      <p class="section-deck">A barred spiral galaxy 100,000 light-years across, containing 200–400 billion stars arranged in four major spiral arms. We sit on the Orion Spur, about 26,000 light-years from the galactic centre.</p>
+      <div class="milkyway-facts">
+        <div class="mw-fact"><div class="mw-icon">🌀</div><div><div class="mw-fact-title">Structure</div><div class="mw-fact-text">The Milky Way has a central bar of older stars, four major arms (Perseus, Norma, Scutum-Centaurus, Sagittarius), and a diffuse halo of ancient globular clusters surrounding the disc.</div></div></div>
+        <div class="mw-fact"><div class="mw-icon">🕳️</div><div><div class="mw-fact-title">Sagittarius A*</div><div class="mw-fact-text">At the galaxy's centre lies a supermassive black hole 4 million times the mass of the Sun. First imaged in 2022 by the Event Horizon Telescope, it is currently relatively quiet compared to active galactic nuclei.</div></div></div>
+        <div class="mw-fact"><div class="mw-icon">⏱️</div><div><div class="mw-fact-title">Galactic Year</div><div class="mw-fact-text">Our Solar System completes one orbit of the Milky Way every 225–250 million years — a period called a cosmic year or galactic year. Since Earth formed, we've completed about 20 galactic orbits.</div></div></div>
+        <div class="mw-fact"><div class="mw-icon">🪐</div><div><div class="mw-fact-title">Collision Course</div><div class="mw-fact-text">The Milky Way is on a collision course with the Andromeda Galaxy. In about 4.5 billion years the two will merge into a giant elliptical galaxy — provisionally named Milkomeda.</div></div></div>
+      </div>
+    </div>
+    <div class="milkyway-canvas-wrap"><canvas id="mw-canvas" width="460" height="460"></canvas></div>
+  </div>
+</section>
+
+<section class="content-section alt" id="galaxies">
+  <div class="section-kicker" style="color:var(--blue)">Beyond the Milky Way</div>
+  <h2 class="section-heading">Types of Galaxies</h2>
+  <p class="section-deck">Edwin Hubble classified galaxies by shape in 1926. Today we recognise four main morphological types — each telling a story about a galaxy's age, merger history, and star formation rate.</p>
+  <div class="galaxy-grid">
+    <div class="galaxy-card"><div class="galaxy-visual"><canvas class="gal-canvas" data-type="spiral" width="400" height="180"></canvas></div><div class="galaxy-body"><div class="galaxy-type-label" style="color:#60a5fa">SA / SB — Spiral</div><div class="galaxy-name">Spiral Galaxy</div><div class="galaxy-desc">Flat rotating discs with winding arms of young blue stars, gas, and dust emerging from a central bulge.</div><div class="galaxy-example">Examples: <span>Milky Way, Andromeda (M31), Whirlpool (M51)</span></div></div></div>
+    <div class="galaxy-card"><div class="galaxy-visual"><canvas class="gal-canvas" data-type="elliptical" width="400" height="180"></canvas></div><div class="galaxy-body"><div class="galaxy-type-label" style="color:#f472b6">E0–E7 — Elliptical</div><div class="galaxy-name">Elliptical Galaxy</div><div class="galaxy-desc">Smooth, featureless, ranging from nearly spherical to highly elongated. Dominated by old red and yellow stars.</div><div class="galaxy-example">Examples: <span>M87, M49, NGC 1399</span></div></div></div>
+    <div class="galaxy-card"><div class="galaxy-visual"><canvas class="gal-canvas" data-type="lenticular" width="400" height="180"></canvas></div><div class="galaxy-body"><div class="galaxy-type-label" style="color:#a78bfa">S0 — Lenticular</div><div class="galaxy-name">Lenticular Galaxy</div><div class="galaxy-desc">An intermediate type combining a disc structure with the smooth stellar population of ellipticals.</div><div class="galaxy-example">Examples: <span>NGC 1300 (barred), Sombrero Galaxy (M104)</span></div></div></div>
+    <div class="galaxy-card"><div class="galaxy-visual"><canvas class="gal-canvas" data-type="irregular" width="400" height="180"></canvas></div><div class="galaxy-body"><div class="galaxy-type-label" style="color:#2dd4bf">Irr — Irregular</div><div class="galaxy-name">Irregular Galaxy</div><div class="galaxy-desc">No defined shape — usually the result of gravitational interactions or mergers with other galaxies.</div><div class="galaxy-example">Examples: <span>Large Magellanic Cloud, Small Magellanic Cloud</span></div></div></div>
+  </div>
+</section>
+
+<section class="content-section" id="blackholes">
+  <div class="bh-layout">
+    <div class="bh-canvas-wrap"><canvas id="bh-canvas" width="420" height="420"></canvas></div>
+    <div class="bh-content">
+      <div class="section-kicker" style="color:var(--red)">Gravity's Ultimate Extreme</div>
+      <h2 class="section-heading">Black Holes</h2>
+      <p class="section-deck">A black hole is a region of spacetime where gravity is so extreme that nothing — not even light — can escape once past the event horizon.</p>
+      <div class="bh-types">
+        <div class="bh-type stellar"><div class="bh-type-name">Stellar Black Hole</div><div class="bh-type-mass">5 – 100 solar masses</div><div class="bh-type-desc">Formed from the core collapse of a massive star (&gt;20 M☉) in a supernova. Cygnus X-1, the first confirmed black hole, is a stellar-mass black hole in a binary system.</div></div>
+        <div class="bh-type intermediate"><div class="bh-type-name">Intermediate Black Hole</div><div class="bh-type-mass">100 – 100,000 solar masses</div><div class="bh-type-desc">A theorised intermediate class, possibly formed from mergers of stellar black holes or collapse of massive star clusters. Rare confirmed examples include HLX-1.</div></div>
+        <div class="bh-type supermassive"><div class="bh-type-name">Supermassive Black Hole</div><div class="bh-type-mass">10⁶ – 10¹⁰ solar masses</div><div class="bh-type-desc">Found at the centre of almost every large galaxy. M87* weighs 6.5 billion solar masses — the first black hole ever photographed (2019).</div></div>
+        <div class="bh-type primordial"><div class="bh-type-name">Primordial Black Hole (theoretical)</div><div class="bh-type-mass">Variable — possibly microscopic</div><div class="bh-type-desc">Hypothetical black holes formed in the dense conditions of the early universe, moments after the Big Bang. Possible dark matter candidates.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="content-section alt" id="nebulas">
+  <div class="section-kicker" style="color:var(--pink)">Cosmic Nurseries &amp; Graveyards</div>
+  <h2 class="section-heading">Nebulas</h2>
+  <p class="section-deck">Nebulas are vast clouds of gas and dust — both the birthplaces of new stars and the remnants of dying ones. Their vivid colours come from glowing ionised gas and reflected starlight.</p>
+  <div class="nebula-grid">
+    <div class="nebula-card"><div class="nebula-visual"><canvas class="neb-canvas" data-type="emission" width="600" height="200"></canvas></div><div class="nebula-body"><div class="nebula-type-tag" style="border-color:#f472b6;color:#f472b6">Emission Nebula</div><div class="nebula-name">Orion Nebula (M42)</div><div class="nebula-desc">The closest stellar nursery to Earth at 1,344 light-years. Ionised hydrogen glows red-pink as ultraviolet radiation from newly formed hot stars strips electrons from atoms.</div></div></div>
+    <div class="nebula-card"><div class="nebula-visual"><canvas class="neb-canvas" data-type="reflection" width="600" height="200"></canvas></div><div class="nebula-body"><div class="nebula-type-tag" style="border-color:#60a5fa;color:#60a5fa">Reflection Nebula</div><div class="nebula-name">Pleiades Nebula (IC 349)</div><div class="nebula-desc">Dust clouds that scatter and reflect the blue light of nearby hot stars. Blue is preferentially scattered — the same reason Earth's sky is blue.</div></div></div>
+    <div class="nebula-card"><div class="nebula-visual"><canvas class="neb-canvas" data-type="planetary" width="600" height="200"></canvas></div><div class="nebula-body"><div class="nebula-type-tag" style="border-color:#a78bfa;color:#a78bfa">Planetary Nebula</div><div class="nebula-name">Ring Nebula (M57)</div><div class="nebula-desc">The expelled outer shells of dying Sun-like stars — beautiful, short-lived (10,000 years) glowing envelopes around a central white dwarf. Our Sun will form one in ~5 billion years.</div></div></div>
+    <div class="nebula-card"><div class="nebula-visual"><canvas class="neb-canvas" data-type="supernova" width="600" height="200"></canvas></div><div class="nebula-body"><div class="nebula-type-tag" style="border-color:#2dd4bf;color:#2dd4bf">Supernova Remnant</div><div class="nebula-name">Crab Nebula (M1)</div><div class="nebula-desc">The expanding debris cloud from a supernova explosion recorded in 1054 AD. At its centre spins a pulsar that powers the entire nebula with high-energy particles and radiation.</div></div></div>
+  </div>
+</section>
+
+<section class="content-section scale-section" id="scale">
+  <div class="section-kicker" style="color:#c084fc">Size in Context</div>
+  <h2 class="section-heading">The Cosmic Scale</h2>
+  <p class="section-deck" style="margin:0 auto 3rem; text-align:center">From our Sun to the observable universe — everything in one relative scale bar.</p>
+  <div class="scale-bar-wrap" id="scale-bars">
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Our Sun</span><span class="scale-item-val">1.4 million km diameter</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#c084fc" data-w="2%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Betelgeuse (Red Supergiant)</span><span class="scale-item-val">~1,400× the Sun's diameter</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#a855f7" data-w="8%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">UY Scuti (Largest Known Star)</span><span class="scale-item-val">~1,700× the Sun's diameter</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#9333ea" data-w="12%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Distance Earth → Nearest Star (Proxima Centauri)</span><span class="scale-item-val">4.24 light-years</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#ffffff" data-w="22%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Orion Nebula</span><span class="scale-item-val">~24 light-years across</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#d8b4fe" data-w="30%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Milky Way Galaxy</span><span class="scale-item-val">100,000 light-years across</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#c084fc" data-w="50%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Local Group (30+ galaxies)</span><span class="scale-item-val">~10 million light-years across</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#a78bfa" data-w="68%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Laniakea Supercluster</span><span class="scale-item-val">520 million light-years across</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:#e9d5ff" data-w="84%"></div></div></div>
+    <div class="scale-item"><div class="scale-item-header"><span class="scale-item-name">Observable Universe</span><span class="scale-item-val">93 billion light-years across</span></div><div class="scale-bar-bg"><div class="scale-bar-fill" style="width:0%;background:linear-gradient(90deg,#ffffff,#c084fc,#a855f7)" data-w="100%"></div></div></div>
+  </div>
+</section>
+
+<section class="content-section" id="facts">
+  <div class="section-kicker" style="color:var(--teal)">Mind-Bending</div>
+  <h2 class="section-heading">Cosmic Facts</h2>
+  <div class="facts-strip">
+    <div class="fact-card" style="border-color:#c084fc40"><div class="fact-emoji">⚡</div><div><div class="fact-title" style="color:#c084fc">Sunlight is ancient</div><div class="fact-text">The light arriving at Earth from the Sun took just 8 minutes to travel 150 million km. But the photons were produced in the Sun's core up to 100,000 years ago — bouncing through the dense solar interior before reaching the surface.</div></div></div>
+    <div class="fact-card" style="border-color:#ffffff30"><div class="fact-emoji">🕳️</div><div><div class="fact-title" style="color:#ffffff">The universe is mostly empty</div><div class="fact-text">Ordinary matter makes up only about 5% of the universe. Dark matter accounts for ~27%, and the mysterious dark energy driving the universe's accelerating expansion makes up the remaining ~68%.</div></div></div>
+    <div class="fact-card" style="border-color:#a855f740"><div class="fact-emoji">🌌</div><div><div class="fact-title" style="color:#a855f7">You are made of stardust</div><div class="fact-text">Every atom heavier than hydrogen and helium in your body — the calcium in your bones, the iron in your blood, the oxygen you breathe — was forged inside a star and scattered by supernova explosions billions of years ago.</div></div></div>
+    <div class="fact-card" style="border-color:#d8b4fe40"><div class="fact-emoji">🔭</div><div><div class="fact-title" style="color:#d8b4fe">Looking back in time</div><div class="fact-text">Every time you look at a star, you see the past. The Andromeda Galaxy appears as it was 2.5 million years ago. The James Webb Space Telescope shows galaxies just 300 million years after the Big Bang.</div></div></div>
+    <div class="fact-card" style="border-color:#ffffff20"><div class="fact-emoji">💎</div><div><div class="fact-title" style="color:#ffffff">Diamond stars exist</div><div class="fact-text">BPM 37093 (Lucy) is a white dwarf star whose core has crystallised into a diamond roughly the size of Earth — a 10 billion trillion trillion carat diamond floating in space 50 light-years away.</div></div></div>
+    <div class="fact-card" style="border-color:#c084fc40"><div class="fact-emoji">🌡️</div><div><div class="fact-title" style="color:#c084fc">Coldest place in the universe</div><div class="fact-text">The Boomerang Nebula, 5,000 light-years away, has a temperature of −272.15°C — just 0.15 degrees above absolute zero. Colder than the cosmic microwave background itself.</div></div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links">
+    <a href="index.html">Home</a>
+    <a href="planets.html">Planets</a>
+    <a href="stars.html">Stars</a>
+    <a href="facts.html">Facts</a>
+  </nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA, ESA &amp; IAU</p>
+</footer>
+</div>
+
+<script>
+(function(){const c=document.getElementById('star-bg'),ctx=c.getContext('2d');let W,H,stars=[];function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}resize();window.addEventListener('resize',resize);for(let i=0;i<500;i++){stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.2,speed:Math.random()*.00015+.00005,phase:Math.random()*Math.PI*2,color:['#ffffff','#ffe8c0','#c0d0ff','#ffd0ff'][Math.floor(Math.random()*4)]});}let frame=0;function draw(){requestAnimationFrame(draw);ctx.clearRect(0,0,W,H);frame++;stars.forEach(s=>{const alpha=.3+.7*(.5+.5*Math.sin(frame*s.speed*300+s.phase));ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);ctx.fillStyle=s.color;ctx.globalAlpha=alpha;ctx.fill();});ctx.globalAlpha=1;}draw();})();
+
+(function(){const c=document.getElementById('mw-canvas'),ctx=c.getContext('2d'),W=460,H=460,CX=230,CY=230;let angle=0;const rng=(s)=>{let x=s;return()=>{x=(x*1664525+1013904223)&0xffffffff;return(x>>>0)/0xffffffff;};},r=rng(42),stars=[];for(let i=0;i<3000;i++){const armAngle=(Math.floor(r()*4)/4)*Math.PI*2,dist=r()*180+5,spiral=armAngle+dist*.025,scatter=(r()-.5)*(20+dist*.15),x=Math.cos(spiral)*dist+Math.cos(spiral+Math.PI/2)*scatter,y=Math.sin(spiral)*dist+Math.sin(spiral+Math.PI/2)*scatter,bright=r();stars.push({x,y,r:r()*1.5+.3,alpha:.3+bright*.7,color:bright>.8?'#fffbe0':bright>.5?'#c8d8ff':'#e8e0ff'});}function draw(){requestAnimationFrame(draw);ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(CX,CY);ctx.rotate(angle);angle+=.001;const core=ctx.createRadialGradient(0,0,0,0,0,55);core.addColorStop(0,'rgba(255,240,200,.95)');core.addColorStop(.3,'rgba(220,190,140,.6)');core.addColorStop(.6,'rgba(160,120,200,.25)');core.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,55,0,Math.PI*2);ctx.fill();stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=s.color;ctx.globalAlpha=s.alpha;ctx.fill();});ctx.globalAlpha=1;const haze=ctx.createRadialGradient(0,0,0,0,0,200);haze.addColorStop(0,'rgba(180,140,255,.08)');haze.addColorStop(.4,'rgba(120,100,200,.05)');haze.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=haze;ctx.beginPath();ctx.arc(0,0,200,0,Math.PI*2);ctx.fill();ctx.restore();}draw();})();
+
+(function(){const c=document.getElementById('bh-canvas'),ctx=c.getContext('2d'),W=420,H=420,CX=210,CY=210;let frame=0;function draw(){requestAnimationFrame(draw);ctx.clearRect(0,0,W,H);frame++;ctx.save();ctx.translate(CX,CY);ctx.rotate(frame*.008*.3);for(let ring=0;ring<6;ring++){const rx=80+ring*22,ry=rx*.28,hue=20+ring*12,alpha=(0.9-ring*.12)*(.6+.4*Math.sin(frame*.03+ring));ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.strokeStyle=`hsla(${hue},90%,60%,${alpha})`;ctx.lineWidth=8-ring;ctx.stroke();}ctx.beginPath();ctx.arc(0,0,56,0,Math.PI*2);ctx.strokeStyle=`rgba(255,200,100,${.5+.3*Math.sin(frame*.05)})`;ctx.lineWidth=3;ctx.stroke();const bhGrad=ctx.createRadialGradient(0,0,0,0,0,50);bhGrad.addColorStop(0,'rgba(0,0,0,1)');bhGrad.addColorStop(.85,'rgba(0,0,0,1)');bhGrad.addColorStop(1,'rgba(0,0,0,.3)');ctx.beginPath();ctx.arc(0,0,50,0,Math.PI*2);ctx.fillStyle=bhGrad;ctx.fill();const lensGrad=ctx.createRadialGradient(0,0,48,0,0,120);lensGrad.addColorStop(0,'rgba(255,160,50,.15)');lensGrad.addColorStop(.3,'rgba(200,100,50,.08)');lensGrad.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.arc(0,0,120,0,Math.PI*2);ctx.fillStyle=lensGrad;ctx.fill();const jAlpha=.3+.2*Math.sin(frame*.07);ctx.beginPath();ctx.moveTo(0,-52);ctx.lineTo(-18,-180);ctx.lineTo(18,-180);ctx.closePath();const jGrad1=ctx.createLinearGradient(0,-52,0,-180);jGrad1.addColorStop(0,'rgba(160,80,255,.6)');jGrad1.addColorStop(1,'rgba(160,80,255,0)');ctx.fillStyle=jGrad1;ctx.globalAlpha=jAlpha;ctx.fill();ctx.beginPath();ctx.moveTo(0,52);ctx.lineTo(-18,180);ctx.lineTo(18,180);ctx.closePath();const jGrad2=ctx.createLinearGradient(0,52,0,180);jGrad2.addColorStop(0,'rgba(160,80,255,.6)');jGrad2.addColorStop(1,'rgba(160,80,255,0)');ctx.fillStyle=jGrad2;ctx.fill();ctx.globalAlpha=1;ctx.restore();}draw();})();
+
+document.querySelectorAll('.gal-canvas').forEach(canvas=>{const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,CX=W/2,CY=H/2,type=canvas.dataset.type;const rng=(s)=>{let x=s;return()=>{x=(x*1664525+1013904223)&0xffffffff;return(x>>>0)/0xffffffff;};},r=rng(canvas.parentElement.getBoundingClientRect().left+1);let frame=0;function drawGalaxy(){requestAnimationFrame(drawGalaxy);frame++;ctx.clearRect(0,0,W,H);if(type==='spiral'){ctx.save();ctx.translate(CX,CY);ctx.rotate(frame*.003);const core=ctx.createRadialGradient(0,0,0,0,0,22);core.addColorStop(0,'rgba(255,240,180,.9)');core.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();for(let i=0;i<1200;i++){const arm=Math.floor(r()*2)*Math.PI,dist=r()*72+4,spiral=arm+dist*.032,scatter=(r()-.5)*(8+dist*.1),x=Math.cos(spiral)*dist+Math.cos(spiral+Math.PI/2)*scatter,y=Math.sin(spiral)*dist+Math.sin(spiral+Math.PI/2)*scatter;ctx.beginPath();ctx.arc(x,y,r()*1.2+.2,0,Math.PI*2);ctx.fillStyle=`rgba(${r()>.7?'200,220,255':'255,240,200'},${r()*.7+.2})`;ctx.fill();}ctx.restore();}if(type==='elliptical'){ctx.save();ctx.translate(CX,CY);const eg=ctx.createRadialGradient(0,0,0,0,0,75);eg.addColorStop(0,'rgba(255,230,170,1)');eg.addColorStop(.5,'rgba(230,180,100,.6)');eg.addColorStop(1,'rgba(180,120,60,0)');ctx.scale(1.4,.75);ctx.beginPath();ctx.arc(0,0,75,0,Math.PI*2);ctx.fillStyle=eg;ctx.fill();ctx.restore();for(let i=0;i<600;i++){const a=r()*Math.PI*2,d=r()*65,x=CX+Math.cos(a)*d*1.4,y=CY+Math.sin(a)*d*.75;ctx.beginPath();ctx.arc(x,y,r()*.9+.1,0,Math.PI*2);ctx.fillStyle=`rgba(255,220,160,${r()*.4+.1})`;ctx.fill();}}if(type==='lenticular'){ctx.save();ctx.translate(CX,CY);const lg=ctx.createRadialGradient(0,0,0,0,0,40);lg.addColorStop(0,'rgba(255,235,180,1)');lg.addColorStop(1,'rgba(200,160,100,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.arc(0,0,40,0,Math.PI*2);ctx.fill();ctx.scale(1,.18);const dg=ctx.createRadialGradient(0,0,0,0,0,90);dg.addColorStop(0,'rgba(220,190,140,.7)');dg.addColorStop(1,'rgba(180,150,100,0)');ctx.fillStyle=dg;ctx.beginPath();ctx.arc(0,0,90,0,Math.PI*2);ctx.fill();ctx.restore();}if(type==='irregular'){for(let i=0;i<800;i++){const x=CX+(r()-.5)*W*.9+Math.sin(frame*.005+r()*6)*2,y=CY+(r()-.5)*H*.9;ctx.beginPath();ctx.arc(x,y,r()*1.3+.2,0,Math.PI*2);const bright=r()>.8;ctx.fillStyle=bright?`rgba(160,220,255,${r()*.8+.2})`:`rgba(255,200,180,${r()*.4+.1})`;ctx.fill();}}}drawGalaxy();});
+
+document.querySelectorAll('.neb-canvas').forEach(canvas=>{const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,type=canvas.dataset.type;const rng=(s)=>{let x=s;return()=>{x=(x*1664525+1013904223)&0xffffffff;return(x>>>0)/0xffffffff;};},r=rng(canvas.getBoundingClientRect().left+100);function draw(){ctx.clearRect(0,0,W,H);if(type==='emission'){const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1a0420');bg.addColorStop(1,'#0a0818');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);for(let i=0;i<8;i++){const x=r()*W,y=r()*H,rx=r()*120+40,ry=r()*80+20;const g=ctx.createRadialGradient(x,y,0,x,y,rx);g.addColorStop(0,`rgba(255,80,150,${r()*.35+.1})`);g.addColorStop(.5,`rgba(200,50,100,${r()*.2+.05})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.ellipse(x,y,rx,ry,r()*Math.PI,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}for(let i=0;i<400;i++){ctx.beginPath();ctx.arc(r()*W,r()*H,r()*.8+.1,0,Math.PI*2);ctx.fillStyle=`rgba(255,200,240,${r()*.6+.1})`;ctx.fill();}}if(type==='reflection'){const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#020818');bg.addColorStop(1,'#04061a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);for(let i=0;i<6;i++){const x=r()*W,y=r()*H,rx=r()*100+30;const g=ctx.createRadialGradient(x,y,0,x,y,rx);g.addColorStop(0,`rgba(80,150,255,${r()*.3+.1})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.ellipse(x,y,rx,rx*.6,r()*Math.PI,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}for(let i=0;i<600;i++){const bright=r()>.9;ctx.beginPath();ctx.arc(r()*W,r()*H,bright?r()*1.5+.5:r()*.5+.1,0,Math.PI*2);ctx.fillStyle=`rgba(180,210,255,${r()*.5+(bright?.3:0)})`;ctx.fill();}const sx=W*.65,sy=H*.3;const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,35);sg.addColorStop(0,'rgba(255,255,255,1)');sg.addColorStop(.3,'rgba(200,220,255,.6)');sg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,35,0,Math.PI*2);ctx.fill();}if(type==='planetary'){ctx.fillStyle='#020408';ctx.fillRect(0,0,W,H);const cx=W/2,cy=H/2;for(let ring=5;ring>=0;ring--){const rx=40+ring*18,ry=rx*.55,colors=['#a78bfa','#818cf8','#60a5fa','#7c3aed','#5b21b6','#4c1d95'];const g=ctx.createRadialGradient(cx,cy,0,cx,cy,rx);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.7,`rgba(${ring<3?'167,139,250':'96,165,250'},${.15+ring*.04})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.strokeStyle=colors[ring];ctx.lineWidth=1.5;ctx.globalAlpha=.4+ring*.05;ctx.stroke();ctx.globalAlpha=1;}const wd=ctx.createRadialGradient(cx,cy,0,cx,cy,12);wd.addColorStop(0,'rgba(255,255,255,1)');wd.addColorStop(1,'rgba(200,220,255,0)');ctx.fillStyle=wd;ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.fill();for(let i=0;i<200;i++){ctx.beginPath();ctx.arc(r()*W,r()*H,r()*.6+.1,0,Math.PI*2);ctx.fillStyle=`rgba(200,180,255,${r()*.3})`;ctx.fill();}}if(type==='supernova'){ctx.fillStyle='#020408';ctx.fillRect(0,0,W,H);const cx=W/2,cy=H/2;for(let i=0;i<12;i++){const angle=i/12*Math.PI*2,len=60+r()*60;const g=ctx.createLinearGradient(cx,cy,cx+Math.cos(angle)*len,cy+Math.sin(angle)*len);g.addColorStop(0,`rgba(100,220,200,${.6+r()*.3})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(angle)*len,cy+Math.sin(angle)*len);ctx.strokeStyle=g;ctx.lineWidth=3+r()*6;ctx.stroke();}for(let i=0;i<5;i++){const d=30+i*20;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,d);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.8,`rgba(${i%2===0?'80,200,180':'160,100,255'},${.2-i*.03})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.beginPath();ctx.arc(cx,cy,d,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();}const pg=ctx.createRadialGradient(cx,cy,0,cx,cy,8);pg.addColorStop(0,'rgba(255,255,255,1)');pg.addColorStop(1,'rgba(100,220,220,0)');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();for(let i=0;i<300;i++){ctx.beginPath();ctx.arc(r()*W,r()*H,r()*.7+.1,0,Math.PI*2);ctx.fillStyle=`rgba(100,220,200,${r()*.4})`;ctx.fill();}}}draw();});
+
+const scaleFills=document.querySelectorAll('.scale-bar-fill'),scaleTargets=Array.from(scaleFills).map(b=>b.dataset.w);scaleFills.forEach(b=>b.style.width='0');const scaleObs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){scaleFills.forEach((b,i)=>{setTimeout(()=>b.style.width=scaleTargets[i],i*120);});scaleObs.disconnect();}});},{threshold:.2});scaleObs.observe(document.getElementById('scale-bars'));
+</script>
+</body>
+</html>

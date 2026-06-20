@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mars — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f0705;
+      --surface:  #140a07;
+      --card:     #1a0e0a;
+      --border:   #3a1a10;
+      --accent:   #f87171;
+      --accent2:  #fca5a5;
+      --mars:     #ef4444;
+      --mars2:    #fb923c;
+      --text:     #ffe8e0;
+      --muted:    #b8887a;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Exo 2', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+    /* ── BACK BUTTON ── */
+    .back-btn {
+      position: fixed; top: 1rem; left: 1.5rem; z-index: 200;
+      display: inline-flex; align-items: center; gap: .45rem;
+      font-family: 'Orbitron', sans-serif; font-size: .72rem; letter-spacing: .08em;
+      color: var(--accent); text-decoration: none;
+      border: 1px solid var(--accent); border-radius: 6px;
+      padding: .45rem 1rem; transition: background .2s, color .2s;
+      background: rgba(15,7,5,.92); backdrop-filter: blur(14px); white-space: nowrap;
+    }
+    .back-btn:hover { background: var(--accent); color: #fff; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0.9rem 2rem;
+      background: rgba(15,7,5,.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .logo { font-family: 'Orbitron', sans-serif; font-size: .9rem; font-weight: 700; color: var(--text); text-decoration: none; }
+    nav .logo span { color: var(--accent); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 3rem;
+      padding: 7rem 5vw 4rem;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 60% at 70% 50%, rgba(239,68,68,.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-text { position: relative; z-index: 1; }
+    .planet-label {
+      font-family: 'Orbitron', sans-serif; font-size: .7rem;
+      letter-spacing: .25em; color: var(--mars2);
+      text-transform: uppercase; margin-bottom: .75rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .planet-label::before { content: ''; width: 24px; height: 1px; background: var(--mars2); }
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 5.5rem); font-weight: 900; line-height: 1.05;
+      background: linear-gradient(135deg, #ffb0a0 20%, var(--mars2) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 1.25rem;
+    }
+    .tagline { font-size: 1.15rem; font-weight: 300; color: var(--muted); line-height: 1.7; max-width: 480px; margin-bottom: 2rem; }
+    .hero-badges { display: flex; gap: .6rem; flex-wrap: wrap; }
+    .badge { font-family: 'Orbitron', sans-serif; font-size: .65rem; letter-spacing: .1em; padding: .35rem .9rem; border-radius: 20px; border: 1px solid; }
+    .badge-rocky  { border-color: #a04030; color: #c06050; background: rgba(160,64,48,.08); }
+    .badge-outer  { border-color: #805030; color: #a07050; background: rgba(128,80,48,.08); }
+    .badge-cold   { border-color: #406080; color: #6090b0; background: rgba(64,96,128,.08); }
+
+    /* ── CANVAS ── */
+    .canvas-wrap { position: relative; display: flex; justify-content: center; align-items: center; }
+    #mars-canvas { width: 100% !important; max-width: 520px; height: auto !important; aspect-ratio: 1; cursor: grab; border-radius: 50%; filter: drop-shadow(0 0 60px rgba(239,68,68,.35)); }
+    #mars-canvas:active { cursor: grabbing; }
+    .canvas-hint { position: absolute; bottom: -2rem; left: 50%; transform: translateX(-50%); font-size: .7rem; color: var(--muted); letter-spacing: .1em; display: flex; align-items: center; gap: .35rem; animation: fadeHint 3s ease 2s forwards; opacity: 1; }
+    @keyframes fadeHint { to { opacity: 0; } }
+
+    .scroll-cue { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .4rem; color: var(--muted); font-size: .65rem; letter-spacing: .15em; animation: bounce 2s infinite; }
+    @keyframes bounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(6px); } }
+    .scroll-cue svg { opacity: .5; }
+
+    /* ── SECTIONS ── */
+    section { padding: 5rem 5vw; }
+    .section-label { font-family: 'Orbitron', sans-serif; font-size: .65rem; letter-spacing: .25em; color: var(--accent); text-transform: uppercase; margin-bottom: .6rem; }
+    .section-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 700; color: var(--text); margin-bottom: 2.5rem; }
+    .divider { width: 48px; height: 2px; background: linear-gradient(90deg, var(--mars2), transparent); margin-bottom: 2.5rem; }
+
+    /* ── QUICK STATS ── */
+    .quick-stats { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 2.5rem 5vw; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .stat-card { background: var(--card); padding: 1.5rem 1.25rem; transition: background .2s; }
+    .stat-card:hover { background: #211008; }
+    .stat-label { font-family: 'Orbitron', sans-serif; font-size: .6rem; letter-spacing: .15em; color: var(--muted); text-transform: uppercase; margin-bottom: .5rem; }
+    .stat-value { font-family: 'Orbitron', sans-serif; font-size: 1.25rem; font-weight: 700; color: var(--mars2); }
+    .stat-unit { font-family: 'Exo 2', sans-serif; font-size: .7rem; color: var(--muted); margin-top: .2rem; }
+
+    /* ── OVERVIEW ── */
+    .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
+    .overview-text p { color: var(--muted); line-height: 1.85; font-size: 1rem; margin-bottom: 1.2rem; }
+    .overview-text p:last-child { margin-bottom: 0; }
+    .atmo-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem; }
+    .atmo-title { font-family: 'Orbitron', sans-serif; font-size: .75rem; letter-spacing: .15em; color: var(--mars2); margin-bottom: 1.2rem; text-transform: uppercase; }
+    .atmo-bar-wrap { margin-bottom: 1rem; }
+    .atmo-bar-label { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: .35rem; }
+    .atmo-bar-bg { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .atmo-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--mars2), var(--accent)); transition: width 1.2s cubic-bezier(.22,.61,.36,1); }
+    .atmo-note { font-size: .8rem; color: var(--muted); line-height: 1.6; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+    /* ── MOONS ── */
+    .moons-section { background: var(--surface); }
+    .moons-intro { color: var(--muted); line-height: 1.85; font-size: 1rem; max-width: 720px; margin-bottom: 2.5rem; }
+    .moons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .moon-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 2rem; transition: border-color .2s, transform .2s; }
+    .moon-card:hover { border-color: var(--mars2); transform: translateY(-3px); }
+    .moon-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+    .moon-name { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--mars2); margin-bottom: .3rem; }
+    .moon-meaning { font-size: .8rem; color: var(--muted); letter-spacing: .08em; margin-bottom: 1.2rem; font-style: italic; }
+    .moon-stat-row { display: flex; justify-content: space-between; padding: .5rem 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+    .moon-stat-row:last-child { border-bottom: none; }
+    .moon-stat-label { color: var(--muted); }
+    .moon-stat-val { color: var(--text); font-weight: 600; }
+    .moon-desc { font-size: .88rem; color: var(--muted); line-height: 1.7; margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+
+    /* ── TEMPERATURES ── */
+    .temp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .temp-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 2rem 1.5rem; text-align: center; position: relative; overflow: hidden; }
+    .temp-card::before { content: ''; position: absolute; inset: 0; opacity: .04; background: radial-gradient(circle at 50% 0%, var(--accent) 0%, transparent 70%); }
+    .temp-card.hot::before  { background: radial-gradient(circle at 50% 0%, #ff6644 0%, transparent 70%); opacity: .06; }
+    .temp-card.cold::before { background: radial-gradient(circle at 50% 100%, #88ccff 0%, transparent 70%); opacity: .05; }
+    .temp-icon { font-size: 2rem; margin-bottom: .75rem; }
+    .temp-label { font-family: 'Orbitron', sans-serif; font-size: .65rem; letter-spacing: .15em; color: var(--muted); text-transform: uppercase; margin-bottom: .5rem; }
+    .temp-val { font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 900; }
+    .hot  .temp-val { color: #ff7755; }
+    .avg  .temp-val { color: var(--mars2); }
+    .cold .temp-val { color: #88ccff; }
+    .temp-desc { font-size: .8rem; color: var(--muted); margin-top: .5rem; line-height: 1.5; }
+
+    /* ── TIMELINE ── */
+    .timeline-section { background: var(--surface); }
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, var(--mars2) 0%, var(--accent) 60%, transparent 100%); }
+    .tl-item { position: relative; margin-bottom: 2.5rem; padding-left: 1.5rem; }
+    .tl-item:last-child { margin-bottom: 0; }
+    .tl-dot { position: absolute; left: -2rem; top: .35rem; width: 14px; height: 14px; border-radius: 50%; background: var(--mars2); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--mars2); }
+    .tl-year { font-family: 'Orbitron', sans-serif; font-size: .7rem; color: var(--mars2); letter-spacing: .1em; margin-bottom: .25rem; }
+    .tl-mission { font-family: 'Orbitron', sans-serif; font-size: .95rem; font-weight: 700; color: var(--text); margin-bottom: .4rem; }
+    .tl-desc { font-size: .9rem; color: var(--muted); line-height: 1.65; }
+
+    /* ── COMPARISON ── */
+    .compare-section { }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .compare-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem; }
+    .compare-planet-name { font-family: 'Orbitron', sans-serif; font-size: .95rem; font-weight: 700; margin-bottom: 1.25rem; }
+    .compare-planet-name.mars-name  { color: var(--mars2); }
+    .compare-planet-name.earth-name { color: #4fc3f7; }
+    .compare-row { display: flex; justify-content: space-between; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+    .compare-row:last-child { border-bottom: none; }
+    .compare-row-label { color: var(--muted); }
+    .compare-row-val   { font-weight: 600; color: var(--text); }
+
+    /* ── FUN FACTS ── */
+    .facts-section { background: var(--surface); }
+    .facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+    .fact-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; display: flex; gap: 1rem; align-items: flex-start; transition: border-color .2s, transform .2s; }
+    .fact-card:hover { border-color: var(--mars2); transform: translateY(-3px); }
+    .fact-num { font-family: 'Orbitron', sans-serif; font-size: 1.4rem; font-weight: 900; color: var(--mars2); opacity: .4; line-height: 1; flex-shrink: 0; min-width: 2rem; }
+    .fact-text { font-size: .9rem; color: var(--muted); line-height: 1.7; }
+    .fact-text strong { color: var(--text); }
+
+    /* ── FOOTER ── */
+    footer { background: var(--surface); border-top: 1px solid var(--border); padding: 2.5rem 5vw; display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+    .footer-logo { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700; }
+    .footer-logo span { color: var(--accent); }
+    .footer-links { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+    .footer-links a { font-family: 'Orbitron', sans-serif; font-size: .65rem; letter-spacing: .1em; color: var(--muted); text-decoration: none; transition: color .2s; }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-copy { font-size: .8rem; color: var(--muted); opacity: .6; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 6rem; }
+      #mars-canvas { max-width: 320px; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .temp-grid     { grid-template-columns: 1fr; }
+      .compare-grid  { grid-template-columns: 1fr; }
+      .moons-grid    { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<a href="planets.html" class="back-btn">← Planets</a>
+<nav><a href="index.html" class="logo">Space<span>Explorer</span></a></nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <div class="planet-label">Fourth Planet from the Sun</div>
+    <h1>Mars</h1>
+    <p class="tagline">The Red Planet — a cold, dusty desert world with the tallest volcano and longest canyon in the solar system, and humanity's most likely next home.</p>
+    <div class="hero-badges">
+      <span class="badge badge-rocky">Rocky Planet</span>
+      <span class="badge badge-outer">Outer Inner System</span>
+      <span class="badge badge-cold">Frozen Desert</span>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="mars-canvas"></canvas>
+    <div class="canvas-hint"><span style="font-size:.9rem">🖱</span> Drag to rotate freely</div>
+  </div>
+  <div class="scroll-cue">
+    <span>SCROLL</span>
+    <svg width="14" height="20" viewBox="0 0 14 20" fill="none"><path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </div>
+</section>
+
+<!-- QUICK STATS -->
+<div class="quick-stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Diameter</div><div class="stat-value">6,779</div><div class="stat-unit">km</div></div>
+    <div class="stat-card"><div class="stat-label">Mass</div><div class="stat-value">6.39 ×10²³</div><div class="stat-unit">kg</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Period</div><div class="stat-value">686.97</div><div class="stat-unit">Earth days</div></div>
+    <div class="stat-card"><div class="stat-label">Day Length</div><div class="stat-value">24h 37m</div><div class="stat-unit">one sol</div></div>
+    <div class="stat-card"><div class="stat-label">Distance from Sun</div><div class="stat-value">227.9M</div><div class="stat-unit">km (avg)</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Speed</div><div class="stat-value">24.1</div><div class="stat-unit">km/s</div></div>
+    <div class="stat-card"><div class="stat-label">Surface Gravity</div><div class="stat-value">3.72</div><div class="stat-unit">m/s²  (0.38 g)</div></div>
+    <div class="stat-card"><div class="stat-label">Moons</div><div class="stat-value">2</div><div class="stat-unit">Phobos &amp; Deimos</div></div>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="section-label">Overview</div>
+  <div class="section-title">About Mars</div>
+  <div class="divider"></div>
+  <div class="overview-grid">
+    <div class="overview-text">
+      <p>Mars is the fourth planet from the Sun and the second smallest in the solar system, just over half the diameter of Earth. Its distinctive rusty-red colour comes from iron oxide — rust — covering much of its surface. Despite its cold, thin atmosphere, Mars is the most Earth-like planet we know and the primary target for human colonisation.</p>
+      <p>The planet hosts the solar system's most dramatic geology. Olympus Mons rises 21.9 km above the surface — nearly three times the height of Everest — making it the tallest volcano in the solar system. Valles Marineris, a canyon system stretching 4,000 km across, would span the entire width of the United States and dwarfs Earth's Grand Canyon.</p>
+      <p>Mars almost certainly had liquid water in its ancient past. Dried riverbeds, mineral deposits, and polar ice caps all point to a warmer, wetter world billions of years ago. Today the planet is cold and arid, but subsurface liquid water may still exist — and with it, the possibility of microbial life.</p>
+    </div>
+    <div>
+      <div class="atmo-box">
+        <div class="atmo-title">Atmospheric Composition</div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Carbon Dioxide (CO₂)</span><span>95.3%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:95.3%"></div></div>
+        </div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Nitrogen (N₂)</span><span>2.6%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:2.6%"></div></div>
+        </div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Argon (Ar)</span><span>1.9%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:1.9%"></div></div>
+        </div>
+        <div class="atmo-bar-wrap">
+          <div class="atmo-bar-label"><span>Oxygen &amp; trace gases</span><span>0.2%</span></div>
+          <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.2%"></div></div>
+        </div>
+        <p class="atmo-note">Mars's atmosphere is only about <em>0.6% as dense</em> as Earth's — far too thin to breathe or to provide meaningful protection from radiation. Surface pressure averages just 600 Pa, compared to 101,325 Pa on Earth.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MOONS -->
+<section class="moons-section" id="moons">
+  <div class="section-label">Natural Satellites</div>
+  <div class="section-title">Phobos &amp; Deimos</div>
+  <div class="divider"></div>
+  <p class="moons-intro">Mars has two small, irregularly shaped moons — Phobos and Deimos — discovered in 1877 by American astronomer Asaph Hall. Both are thought to be captured asteroids from the nearby asteroid belt, though some scientists argue they may be remnants of an ancient impact on Mars itself.</p>
+  <div class="moons-grid">
+    <div class="moon-card">
+      <div class="moon-icon">🌑</div>
+      <div class="moon-name">Phobos</div>
+      <div class="moon-meaning">"Fear" in Greek — son of Ares (Mars)</div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Mean Diameter</span><span class="moon-stat-val">22.4 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">7h 39m</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Distance from Mars</span><span class="moon-stat-val">9,376 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Tidal Locking</span><span class="moon-stat-val">Yes</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Notable Feature</span><span class="moon-stat-val">Stickney Crater</span></div>
+      <p class="moon-desc">Phobos is the larger and innermost of the two moons, orbiting Mars faster than Mars rotates — so it rises in the west and sets in the east, completing three orbits per Martian day. It is spiralling inward at 1.8 cm per year and will either crash into Mars or break apart into a ring in about 50 million years. Its surface is dominated by the massive Stickney Crater, an impact that nearly shattered the moon entirely.</p>
+    </div>
+    <div class="moon-card">
+      <div class="moon-icon">🌑</div>
+      <div class="moon-name">Deimos</div>
+      <div class="moon-meaning">"Dread" in Greek — son of Ares (Mars)</div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Mean Diameter</span><span class="moon-stat-val">12.4 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">30h 18m</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Distance from Mars</span><span class="moon-stat-val">23,463 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Tidal Locking</span><span class="moon-stat-val">Yes</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Surface</span><span class="moon-stat-val">Smoother than Phobos</span></div>
+      <p class="moon-desc">Deimos is the smaller and more distant of the two moons, with a smoother surface than Phobos due to a thick layer of regolith filling its craters. It orbits slowly enough that it rises in the east and sets in the west like a normal moon. From the Martian surface, Deimos appears as little more than a bright star — far too small to cause a total solar eclipse, unlike Phobos which regularly transits the Sun.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TEMPERATURES -->
+<section id="temperatures">
+  <div class="section-label">Climate</div>
+  <div class="section-title">Surface Temperatures</div>
+  <div class="divider"></div>
+  <div class="temp-grid">
+    <div class="temp-card hot">
+      <div class="temp-icon">☀️</div>
+      <div class="temp-label">Maximum (Equator)</div>
+      <div class="temp-val">20°C</div>
+      <div class="temp-desc">On warm summer days near the equator, surface temperatures can briefly reach a surprisingly mild 20 °C — almost comfortable for humans.</div>
+    </div>
+    <div class="temp-card avg">
+      <div class="temp-icon">🌡️</div>
+      <div class="temp-label">Global Mean</div>
+      <div class="temp-val">−60°C</div>
+      <div class="temp-desc">The average surface temperature across Mars — bitterly cold, driven by the thin atmosphere's inability to retain heat overnight.</div>
+    </div>
+    <div class="temp-card cold">
+      <div class="temp-icon">❄️</div>
+      <div class="temp-label">Minimum (Poles)</div>
+      <div class="temp-val">−125°C</div>
+      <div class="temp-desc">Winter at the Martian poles can plunge to −125 °C as CO₂ itself freezes out of the atmosphere, forming dry ice caps up to 8 metres thick.</div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPLORATION -->
+<section class="timeline-section" id="exploration">
+  <div class="section-label">Human Missions</div>
+  <div class="section-title">Exploration Timeline</div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1965</div>
+      <div class="tl-mission">Mariner 4 — NASA</div>
+      <div class="tl-desc">The first successful Mars flyby, returning 21 grainy images — the first close-up photographs of another planet. The images revealed a barren, cratered surface and shattered early hopes of a Mars teeming with vegetation.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1976</div>
+      <div class="tl-mission">Viking 1 &amp; 2 — NASA</div>
+      <div class="tl-desc">The first spacecraft to successfully land on Mars and operate for an extended period. Viking conducted the first biological experiments on another planet, looking for signs of life in Martian soil — results that remain debated to this day.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1997</div>
+      <div class="tl-mission">Mars Pathfinder &amp; Sojourner — NASA</div>
+      <div class="tl-desc">Pathfinder landed using airbags and deployed Sojourner — the first Mars rover. Sojourner operated for 83 days, travelling 100 metres and analysing rocks, proving that mobile surface exploration was feasible.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2004</div>
+      <div class="tl-mission">Spirit &amp; Opportunity — NASA</div>
+      <div class="tl-desc">Designed for 90-day missions, Spirit operated for 6 years and Opportunity for a remarkable 15 years, travelling 45 km. Opportunity found definitive evidence that liquid water once flowed on Mars, transforming our understanding of the planet's history.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2012</div>
+      <div class="tl-mission">Curiosity — NASA</div>
+      <div class="tl-desc">The car-sized Curiosity rover landed in Gale Crater using a sky crane — a never-before-attempted manoeuvre. It confirmed that ancient Mars had the right chemistry to support microbial life and continues operating today, over 12 years after landing.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2021</div>
+      <div class="tl-mission">Perseverance &amp; Ingenuity — NASA</div>
+      <div class="tl-desc">Perseverance landed in Jezero Crater to search for ancient biosignatures and collect rock samples for future return to Earth. Its companion, the Ingenuity helicopter, made history as the first powered aircraft to fly on another planet — completing over 70 flights.</div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section class="compare-section" id="comparison">
+  <div class="section-label">Comparison</div>
+  <div class="section-title">Mars vs Earth</div>
+  <div class="divider"></div>
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="compare-planet-name mars-name">♂ Mars</div>
+      <div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">6,779 km</span></div>
+      <div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">6.39 × 10²³ kg</span></div>
+      <div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">3.72 m/s²</span></div>
+      <div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">24h 37m</span></div>
+      <div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">687 Earth days</span></div>
+      <div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">2</span></div>
+      <div class="compare-row"><span class="compare-row-label">Atmosphere</span><span class="compare-row-val">95% CO₂ — 0.006 bar</span></div>
+      <div class="compare-row"><span class="compare-row-label">Magnetic Field</span><span class="compare-row-val">None (remnant only)</span></div>
+    </div>
+    <div class="compare-card">
+      <div class="compare-planet-name earth-name">🌍 Earth</div>
+      <div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">12,742 km</span></div>
+      <div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">5.97 × 10²⁴ kg</span></div>
+      <div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">9.81 m/s²</span></div>
+      <div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">24 hours</span></div>
+      <div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">365.25 days</span></div>
+      <div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">1</span></div>
+      <div class="compare-row"><span class="compare-row-label">Atmosphere</span><span class="compare-row-val">N₂, O₂ — 1 bar</span></div>
+      <div class="compare-row"><span class="compare-row-label">Magnetic Field</span><span class="compare-row-val">Yes (strong)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="facts-section" id="facts">
+  <div class="section-label">Did You Know?</div>
+  <div class="section-title">Fun Facts</div>
+  <div class="divider"></div>
+  <div class="facts-grid">
+    <div class="fact-card"><div class="fact-num">01</div><div class="fact-text"><strong>Tallest volcano in the solar system.</strong> Olympus Mons stands 21.9 km tall and spans 600 km across — so wide that standing on its outer edge, you wouldn't be able to see the summit over the horizon. It last erupted around 25 million years ago.</div></div>
+    <div class="fact-card"><div class="fact-num">02</div><div class="fact-text"><strong>A day almost identical to Earth's.</strong> A Martian day (sol) lasts 24 hours and 37 minutes — almost the same as Earth's. This is one reason Mars is considered the most suitable planet for human colonisation.</div></div>
+    <div class="fact-card"><div class="fact-num">03</div><div class="fact-text"><strong>Planet-wide dust storms.</strong> Mars experiences the largest dust storms in the solar system — some engulf the entire planet for months. These storms can reduce sunlight to nearly zero, which was a major problem for solar-powered rovers like Opportunity.</div></div>
+    <div class="fact-card"><div class="fact-num">04</div><div class="fact-text"><strong>Mars has two distinct hemispheres.</strong> The northern hemisphere is largely flat lowland plains, while the southern hemisphere is ancient, heavily cratered highlands — sitting roughly 5 km higher on average. The cause of this dramatic divide remains one of Mars's biggest mysteries.</div></div>
+    <div class="fact-card"><div class="fact-num">05</div><div class="fact-text"><strong>Pieces of Mars have landed on Earth.</strong> Over 200 meteorites found on Earth have been confirmed to originate from Mars — blasted off the surface by asteroid impacts and eventually captured by Earth's gravity after millions of years in space.</div></div>
+    <div class="fact-card"><div class="fact-num">06</div><div class="fact-text"><strong>Sunsets on Mars are blue.</strong> While Earth's sunsets are red-orange, Martian sunsets appear blue. Dust particles in Mars's thin atmosphere scatter red light efficiently, leaving blue light to linger near the horizon at dusk.</div></div>
+    <div class="fact-card"><div class="fact-num">07</div><div class="fact-text"><strong>Mars has seasons — just longer.</strong> Mars has a 25.2° axial tilt, giving it seasons similar to Earth's, but each season lasts nearly twice as long due to its longer year. Martian winters are cold enough for CO₂ to snow from the sky.</div></div>
+    <div class="fact-card"><div class="fact-num">08</div><div class="fact-text"><strong>Ingenuity flew on another world.</strong> NASA's Ingenuity helicopter, a technology demonstrator weighing just 1.8 kg, made its first flight on 19 April 2021 — the first powered, controlled flight on another planet, watched by the Perseverance rover from nearby.</div></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links">
+    <a href="index.html">Home</a>
+    <a href="planets.html">Planets</a>
+    <a href="stars.html">Stars</a>
+    <a href="facts.html">Facts</a>
+  </nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA &amp; ESA</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById('mars-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(520, 520);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 2.8);
+
+  const sun = new THREE.DirectionalLight(0xfff0e0, 2.0);
+  sun.position.set(5, 2, 3); scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x200808, 0.5));
+  const rim = new THREE.DirectionalLight(0x601010, 0.3);
+  rim.position.set(-3, -1, -2); scene.add(rim);
+
+  function makeMarsTexture() {
+    const size = 1024;
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const ctx = c.getContext('2d');
+
+    // Base rusty red
+    const grad = ctx.createLinearGradient(0, 0, 0, size);
+    grad.addColorStop(0,    '#5a2010');
+    grad.addColorStop(0.2,  '#8a3818');
+    grad.addColorStop(0.5,  '#c05028');
+    grad.addColorStop(0.8,  '#8a3818');
+    grad.addColorStop(1,    '#5a2010');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, size, size);
+
+    const rng = s => { let v = s; return () => { v = (v*1664525+1013904223)&0xffffffff; return (v>>>0)/0xffffffff; }; };
+
+    // Surface variation blobs
+    const r1 = rng(13);
+    for (let i = 0; i < 300; i++) {
+      const x = r1()*size, y = r1()*size, rad = r1()*60+10;
+      const bright = r1() > 0.45;
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2);
+      ctx.fillStyle = bright ? `rgba(200,100,50,${r1()*.2+.05})` : `rgba(80,20,5,${r1()*.2+.05})`;
+      ctx.fill();
+    }
+
+    // Craters
+    const r2 = rng(37);
+    for (let i = 0; i < 60; i++) {
+      const x = r2()*size, y = r2()*size, rad = r2()*25+4;
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(50,15,5,${r2()*.4+.1})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(x-rad*.2, y-rad*.2, rad*.7, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(180,80,40,${r2()*.15+.05})`; ctx.fill();
+    }
+
+    // Valles Marineris — long dark slash
+    ctx.save(); ctx.translate(size*.35, size*.5); ctx.rotate(-.05);
+    const vmg = ctx.createLinearGradient(0,-18,0,18);
+    vmg.addColorStop(0,'transparent'); vmg.addColorStop(.5,'rgba(40,10,2,0.55)'); vmg.addColorStop(1,'transparent');
+    ctx.fillStyle = vmg; ctx.fillRect(0,-18,size*.55,36); ctx.restore();
+
+    // Polar ice caps
+    const np = ctx.createRadialGradient(size/2,0,0,size/2,0,size*.16);
+    np.addColorStop(0,'rgba(230,240,255,0.9)'); np.addColorStop(1,'rgba(230,240,255,0)');
+    ctx.fillStyle = np; ctx.fillRect(0,0,size,size*.18);
+    const sp = ctx.createRadialGradient(size/2,size,0,size/2,size,size*.12);
+    sp.addColorStop(0,'rgba(230,240,255,0.85)'); sp.addColorStop(1,'rgba(230,240,255,0)');
+    ctx.fillStyle = sp; ctx.fillRect(0,size*.85,size,size*.15);
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 64),
+    new THREE.MeshStandardMaterial({ map: makeMarsTexture(), roughness: 0.85, metalness: 0.02, color: new THREE.Color(0xffddcc) })
+  );
+  mesh.rotation.z = 0.44; scene.add(mesh);
+
+  // Glow
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.05,32,32), new THREE.MeshBasicMaterial({ color:0xc04020, transparent:true, opacity:.08, side:THREE.BackSide })));
+
+  // Stars
+  const sp2 = []; for(let i=0;i<1200;i++){const t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1),r=40+Math.random()*20;sp2.push(r*Math.sin(p)*Math.cos(t),r*Math.sin(p)*Math.sin(t),r*Math.cos(p));}
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp2,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.12,sizeAttenuation:true})));
+
+  let isDragging=false,prevX=0,prevY=0,velX=0,velY=0,rotX=0,rotY=0;
+  canvas.addEventListener('mousedown',e=>{isDragging=true;prevX=e.clientX;prevY=e.clientY;velX=velY=0;canvas.style.cursor='grabbing';},{passive:true});
+  canvas.addEventListener('mousemove',e=>{if(!isDragging)return;velX=(e.clientX-prevX)*.008;velY=(e.clientY-prevY)*.008;rotY+=velX;rotX+=velY;rotX=Math.max(-Math.PI*.47,Math.min(Math.PI*.47,rotX));prevX=e.clientX;prevY=e.clientY;},{passive:true});
+  canvas.addEventListener('mouseup',()=>{isDragging=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('mouseleave',()=>{isDragging=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('touchstart',e=>{isDragging=true;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;velX=velY=0;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(!isDragging)return;velX=(e.touches[0].clientX-prevX)*.008;velY=(e.touches[0].clientY-prevY)*.008;rotY+=velX;rotX+=velY;rotX=Math.max(-Math.PI*.47,Math.min(Math.PI*.47,rotX));prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDragging=false;});
+
+  let frame=0;
+  (function animate(){requestAnimationFrame(animate);frame++;
+    if(!isDragging){velX*=.92;velY*=.92;rotY+=velX;rotX+=velY;if(Math.abs(velX)<.0005&&Math.abs(velY)<.0005){rotY+=.0010;velX=velY=0;}}
+    mesh.rotation.x=rotX;mesh.rotation.y=rotY;mesh.position.y=Math.sin(frame*.007)*.010;
+    renderer.render(scene,camera);})();
+
+  window.addEventListener('resize',()=>{const s=Math.min(canvas.parentElement.clientWidth,520);renderer.setSize(s,s);});
+})();
+</script>
+<script>
+  const bars=document.querySelectorAll('.atmo-bar-fill');
+  const targets=Array.from(bars).map(b=>b.style.width);
+  bars.forEach(b=>b.style.width='0');
+  new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting){bars.forEach((b,i)=>b.style.width=targets[i]);}});},{threshold:.3}).observe(document.querySelector('.atmo-box'));
+</script>
+</body>
+</html>

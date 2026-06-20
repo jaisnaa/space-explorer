@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Planets — Space Explorer</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      #star-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+      /* Override opaque body background */
+      body {
+        background-color: transparent !important;
+      }
+      .planets-page {
+        position: relative;
+        z-index: 1;
+      }
+      .navbar {
+        position: sticky;
+        z-index: 100;
+      }
+    </style>
+  </head>
+  <body>
+
+    <canvas id="star-bg"></canvas>
+
+    <nav class="navbar">
+      <div class="nav-logo">🚀 Space Explorer</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="planets.html">Planets</a></li>
+        <li><a href="stars.html">Stars & Galaxies</a></li>
+        <li><a href="facts.html">Fun Facts</a></li>
+      </ul>
+    </nav>
+
+    <section class="planets-page">
+      <h2 class="section-title">Our <span class="highlight">Solar System</span></h2>
+      <p class="section-subtitle">Click on any planet to explore it in detail</p>
+
+      <div class="planets-grid">
+
+        <a href="mercury.html" class="planet-card">
+          <div class="planet-icon">🌕</div>
+          <h3>Mercury</h3>
+          <p>Smallest planet, closest to the Sun</p>
+          <div class="planet-fact">🌡️ 430°C on surface</div>
+        </a>
+
+        <a href="venus.html" class="planet-card">
+          <div class="planet-icon">🟠</div>
+          <h3>Venus</h3>
+          <p>Hottest planet in the solar system</p>
+          <div class="planet-fact">☁️ 465°C average temp</div>
+        </a>
+
+        <a href="earth.html" class="planet-card">
+          <div class="planet-icon">🌍</div>
+          <h3>Earth</h3>
+          <p>Our home, the only planet with life</p>
+          <div class="planet-fact">💧 71% covered in water</div>
+        </a>
+
+        <a href="mars.html" class="planet-card">
+          <div class="planet-icon">🔴</div>
+          <h3>Mars</h3>
+          <p>The Red Planet with giant volcanoes</p>
+          <div class="planet-fact">🌋 Olympus Mons: 22km high</div>
+        </a>
+
+        <a href="jupiter.html" class="planet-card">
+          <div class="planet-icon">🟡</div>
+          <h3>Jupiter</h3>
+          <p>Largest planet with 95 known moons</p>
+          <div class="planet-fact">🌀 95 known moons</div>
+        </a>
+
+        <a href="saturn.html" class="planet-card">
+          <div class="planet-icon">🪐</div>
+          <h3>Saturn</h3>
+          <p>Famous for its stunning ring system</p>
+          <div class="planet-fact">💍 Rings span 282,000 km</div>
+        </a>
+
+        <a href="uranus.html" class="planet-card">
+          <div class="planet-icon">🟢</div>
+          <h3>Uranus</h3>
+          <p>Ice giant that rotates on its side</p>
+          <div class="planet-fact">🧊 -224°C coldest planet</div>
+        </a>
+
+        <a href="neptune.html" class="planet-card">
+          <div class="planet-icon">🔵</div>
+          <h3>Neptune</h3>
+          <p>Windiest planet, farthest from Sun</p>
+          <div class="planet-fact">💨 Winds reach 2,100 km/h</div>
+        </a>
+
+        <a href="pluto.html" class="planet-card">
+          <div class="planet-icon">🟤</div>
+          <h3>Pluto</h3>
+          <p>Dwarf planet at the edge of our system</p>
+          <div class="planet-fact">❄️ -230°C freezing cold</div>
+        </a>
+
+      </div>
+    </section>
+
+    <script src="script.js"></script>
+    <script>
+    (function(){
+      const c = document.getElementById('star-bg');
+      const ctx = c.getContext('2d');
+      let W, H, stars = [];
+      function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+      resize();
+      window.addEventListener('resize', resize);
+      for (let i = 0; i < 500; i++) {
+        stars.push({
+          x: Math.random(), y: Math.random(),
+          r: Math.random() * 1.4 + .2,
+          speed: Math.random() * .00015 + .00005,
+          phase: Math.random() * Math.PI * 2,
+          color: ['#ffffff','#ffe8c0','#c0d0ff','#ffd0ff'][Math.floor(Math.random() * 4)]
+        });
+      }
+      let frame = 0;
+      function draw() {
+        requestAnimationFrame(draw);
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, W, H);
+        frame++;
+        stars.forEach(s => {
+          const alpha = .3 + .7 * (.5 + .5 * Math.sin(frame * s.speed * 300 + s.phase));
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = alpha;
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+      draw();
+    })();
+    </script>
+  </body>
+</html>

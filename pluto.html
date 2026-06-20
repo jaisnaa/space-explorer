@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pluto — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0806;--surface:#0e0a08;--card:#120c0a;--border:#2a1e18;--accent:#d4956a;--accent2:#e8b890;--planet:#c4855a;--planet2:#e0a878;--text:#f0e8e0;--muted:#8a7060}
+    html{scroll-behavior:smooth}
+    body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+    .back-btn{position:fixed;top:1rem;left:1.5rem;z-index:200;display:inline-flex;align-items:center;gap:.45rem;font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:.08em;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:.45rem 1rem;transition:background .2s,color .2s;background:rgba(10,8,6,.92);backdrop-filter:blur(14px);white-space:nowrap}
+    .back-btn:hover{background:var(--accent);color:#fff}
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:.9rem 2rem;background:rgba(10,8,6,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+    nav .logo{font-family:'Orbitron',sans-serif;font-size:.9rem;font-weight:700;color:var(--text);text-decoration:none}
+    nav .logo span{color:var(--accent)}
+    .hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3rem;padding:7rem 5vw 4rem;position:relative;overflow:hidden}
+    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 70% 50%,rgba(212,149,106,.05) 0%,transparent 70%);pointer-events:none}
+    .hero-text{position:relative;z-index:1}
+    .planet-label{font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.25em;color:var(--planet2);text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+    .planet-label::before{content:'';width:24px;height:1px;background:var(--planet2)}
+    h1{font-family:'Orbitron',sans-serif;font-size:clamp(2.8rem,6vw,5.5rem);font-weight:900;line-height:1.05;background:linear-gradient(135deg,#f8e8d8 20%,var(--planet2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.25rem}
+    .tagline{font-size:1.15rem;font-weight:300;color:var(--muted);line-height:1.7;max-width:480px;margin-bottom:2rem}
+    .hero-badges{display:flex;gap:.6rem;flex-wrap:wrap}
+    .badge{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.1em;padding:.35rem .9rem;border-radius:20px;border:1px solid}
+    .b1{border-color:#3a2018;color:#6a4030;background:rgba(58,32,24,.08)}
+    .b2{border-color:#2a1810;color:#5a3828;background:rgba(42,24,16,.08)}
+    .b3{border-color:#301808;color:#604030;background:rgba(48,24,8,.08)}
+    .canvas-wrap{position:relative;display:flex;justify-content:center;align-items:center}
+    #main-canvas{display:block;width:100%;max-width:460px;height:auto;aspect-ratio:1;cursor:grab;filter:drop-shadow(0 0 60px rgba(212,149,106,.3))}
+    #main-canvas:active{cursor:grabbing}
+    .canvas-hint{position:absolute;bottom:-2rem;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--muted);letter-spacing:.1em;animation:fadeHint 3s ease 2s forwards;opacity:1}
+    @keyframes fadeHint{to{opacity:0}}
+    .scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;color:var(--muted);font-size:.65rem;letter-spacing:.15em;animation:bounce 2s infinite}
+    @keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+    section{padding:5rem 5vw}
+    .section-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.25em;color:var(--accent);text-transform:uppercase;margin-bottom:.6rem}
+    .section-title{font-family:'Orbitron',sans-serif;font-size:clamp(1.4rem,3vw,2.2rem);font-weight:700;color:var(--text);margin-bottom:2.5rem}
+    .divider{width:48px;height:2px;background:linear-gradient(90deg,var(--planet2),transparent);margin-bottom:2.5rem}
+    .quick-stats{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:2.5rem 5vw}
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .stat-card{background:var(--card);padding:1.5rem 1.25rem;transition:background .2s}
+    .stat-card:hover{background:#1a1008}
+    .stat-label{font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem}
+    .stat-value{font-family:'Orbitron',sans-serif;font-size:1.25rem;font-weight:700;color:var(--planet2)}
+    .stat-unit{font-family:'Exo 2',sans-serif;font-size:.7rem;color:var(--muted);margin-top:.2rem}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+    .prose p{color:var(--muted);line-height:1.85;font-size:1rem;margin-bottom:1.2rem}
+    .prose p:last-child{margin-bottom:0}
+    .info-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+    .info-box-title{font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:.15em;color:var(--planet2);margin-bottom:1.2rem;text-transform:uppercase}
+    .atmo-bar-wrap{margin-bottom:1rem}
+    .atmo-bar-label{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:.35rem}
+    .atmo-bar-bg{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+    .atmo-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--planet2),var(--accent));transition:width 1.2s cubic-bezier(.22,.61,.36,1)}
+    .atmo-note{font-size:.8rem;color:var(--muted);line-height:1.6;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .alt-bg{background:var(--surface)}
+    .fact-row{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.4rem}
+    .fact-row:last-child{margin-bottom:0}
+    .fact-icon{font-size:1.4rem;flex-shrink:0;width:2.4rem;text-align:center}
+    .fact-lbl{font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.08em;color:var(--planet);margin-bottom:.25rem}
+    .fact-desc{font-size:.85rem;color:var(--muted);line-height:1.6}
+    .moons-intro{color:var(--muted);line-height:1.85;font-size:1rem;max-width:720px;margin-bottom:2.5rem}
+    .moons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem}
+    .moon-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem;transition:border-color .2s,transform .2s}
+    .moon-card:hover{border-color:var(--planet2);transform:translateY(-3px)}
+    .moon-icon{font-size:2rem;margin-bottom:.75rem}
+    .moon-name{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;color:var(--planet2);margin-bottom:.25rem}
+    .moon-rank{font-size:.75rem;color:var(--muted);margin-bottom:1rem}
+    .moon-stat-row{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--border);font-size:.82rem}
+    .moon-stat-row:last-of-type{border-bottom:none}
+    .moon-stat-label{color:var(--muted)}.moon-stat-val{color:var(--text);font-weight:600}
+    .moon-desc{font-size:.85rem;color:var(--muted);line-height:1.65;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .temp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+    .temp-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:2rem 1.5rem;text-align:center}
+    .temp-icon{font-size:2rem;margin-bottom:.75rem}
+    .temp-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem}
+    .temp-val{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;color:var(--planet2)}
+    .temp-desc{font-size:.8rem;color:var(--muted);margin-top:.5rem;line-height:1.5}
+    .timeline{position:relative;padding-left:2rem}
+    .timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--planet2) 0%,var(--accent) 60%,transparent 100%)}
+    .tl-item{position:relative;margin-bottom:2.5rem;padding-left:1.5rem}
+    .tl-item:last-child{margin-bottom:0}
+    .tl-dot{position:absolute;left:-2rem;top:.35rem;width:14px;height:14px;border-radius:50%;background:var(--planet2);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--planet2)}
+    .tl-year{font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--planet2);letter-spacing:.1em;margin-bottom:.25rem}
+    .tl-mission{font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:.4rem}
+    .tl-desc{font-size:.9rem;color:var(--muted);line-height:1.65}
+    .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+    .compare-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+    .compare-planet-name{font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:1.25rem}
+    .p-name{color:var(--planet2)}.e-name{color:#4fc3f7}
+    .compare-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:.85rem}
+    .compare-row:last-child{border-bottom:none}
+    .compare-row-label{color:var(--muted)}.compare-row-val{font-weight:600;color:var(--text)}
+    .facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem}
+    .fact-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;display:flex;gap:1rem;align-items:flex-start;transition:border-color .2s,transform .2s}
+    .fact-card:hover{border-color:var(--planet2);transform:translateY(-3px)}
+    .fact-num{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:900;color:var(--planet2);opacity:.4;line-height:1;flex-shrink:0;min-width:2rem}
+    .fact-text{font-size:.9rem;color:var(--muted);line-height:1.7}
+    .fact-text strong{color:var(--text)}
+    .demotion-banner{background:linear-gradient(135deg,#1a0e08,#241408);border:1px solid #3a2010;border-radius:14px;padding:1.5rem 2rem;margin-bottom:2.5rem;display:flex;gap:1rem;align-items:flex-start}
+    .demotion-icon{font-size:2rem;flex-shrink:0}
+    .demotion-title{font-family:'Orbitron',sans-serif;font-size:.85rem;font-weight:700;color:var(--planet2);margin-bottom:.4rem}
+    .demotion-text{font-size:.9rem;color:var(--muted);line-height:1.7}
+    footer{background:var(--surface);border-top:1px solid var(--border);padding:2.5rem 5vw;display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+    .footer-logo{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700}
+    .footer-logo span{color:var(--accent)}
+    .footer-links{display:flex;gap:2rem;flex-wrap:wrap;justify-content:center}
+    .footer-links a{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.1em;color:var(--muted);text-decoration:none;transition:color .2s}
+    .footer-links a:hover{color:var(--accent)}
+    .footer-copy{font-size:.8rem;color:var(--muted);opacity:.6}
+    @media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:6rem}#main-canvas{max-width:280px}.two-col,.compare-grid{grid-template-columns:1fr}.temp-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<a href="planets.html" class="back-btn">← Planets</a>
+<nav><a href="index.html" class="logo">Space<span>Explorer</span></a></nav>
+
+<section class="hero">
+  <div class="hero-text">
+    <div class="planet-label">Dwarf Planet — Kuiper Belt Object</div>
+    <h1>Pluto</h1>
+    <p class="tagline">The beloved underdog of the solar system — once the ninth planet, now a dwarf planet, but no less fascinating. A frozen world at the edge of the solar system with towering ice mountains, a vast nitrogen heart, and a retrograde moon larger relative to itself than any other moon in the solar system.</p>
+    <div class="hero-badges">
+      <span class="badge b1">Dwarf Planet</span>
+      <span class="badge b2">Kuiper Belt</span>
+      <span class="badge b3">Former 9th Planet</span>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="main-canvas"></canvas>
+    <div class="canvas-hint"><span style="font-size:.9rem">🖱</span> Drag to rotate freely</div>
+  </div>
+  <div class="scroll-cue">
+    <span>SCROLL</span>
+    <svg width="14" height="20" viewBox="0 0 14 20" fill="none"><path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </div>
+</section>
+
+<div class="quick-stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Diameter</div><div class="stat-value">2,376</div><div class="stat-unit">km (smaller than Moon)</div></div>
+    <div class="stat-card"><div class="stat-label">Mass</div><div class="stat-value">1.30 ×10²²</div><div class="stat-unit">kg (0.18% Earth)</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Period</div><div class="stat-value">248</div><div class="stat-unit">Earth years</div></div>
+    <div class="stat-card"><div class="stat-label">Day Length</div><div class="stat-value">6.4 days</div><div class="stat-unit">retrograde rotation</div></div>
+    <div class="stat-card"><div class="stat-label">Distance from Sun</div><div class="stat-value">5.91B</div><div class="stat-unit">km (avg)</div></div>
+    <div class="stat-card"><div class="stat-label">Surface Temp</div><div class="stat-value">−229°C</div><div class="stat-unit">average</div></div>
+  </div>
+</div>
+
+<section id="overview">
+  <div class="section-label">Overview</div>
+  <div class="section-title">The Edge of the Solar System</div>
+  <div class="divider"></div>
+  <div class="demotion-banner">
+    <div class="demotion-icon">🔭</div>
+    <div>
+      <div class="demotion-title">The Great Demotion — 2006</div>
+      <div class="demotion-text">In August 2006, the International Astronomical Union redefined what constitutes a planet. Under the new definition, a planet must orbit the Sun, have sufficient mass for gravity to make it roughly spherical, and have "cleared the neighbourhood" around its orbit. Pluto meets the first two criteria but shares its orbital zone with many other Kuiper Belt Objects — so it was reclassified as a "dwarf planet." Pluto was a planet for 76 years (1930–2006).</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="prose">
+      <p>Pluto is a dwarf planet in the Kuiper Belt — a vast region of icy bodies beyond Neptune's orbit. Despite its small size (smaller than Earth's Moon), Pluto is a geologically complex and active world that surprised scientists enormously when NASA's New Horizons spacecraft flew past in July 2015.</p>
+      <p>The most striking feature is Tombaugh Regio — an enormous heart-shaped plain informally named after Pluto's discoverer Clyde Tombaugh. The western lobe, Sputnik Planitia, is a vast nitrogen ice plain roughly the size of Texas, remarkably smooth and young (geologically), suggesting active resurfacing driven by slow convective overturn of nitrogen ice.</p>
+      <p>Pluto's surface is a stunning patchwork of terrain: dark red organic-rich regions (tholins), bright nitrogen and methane ice plains, towering water ice mountains up to 3,500 metres high, and possible cryovolcanoes. Its thin atmosphere of nitrogen, methane, and carbon monoxide expands when Pluto is closer to the Sun and collapses and freezes onto the surface as it recedes.</p>
+      <p>Pluto and its largest moon Charon are often considered a double dwarf planet system — Charon is so large relative to Pluto (half its diameter) that they orbit a common centre of gravity (barycentre) that lies outside Pluto's surface, unlike any other planet-moon system.</p>
+    </div>
+    <div class="info-box">
+      <div class="info-box-title">Atmospheric Composition</div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Nitrogen (N₂)</span><span>~98%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:98%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Methane (CH₄)</span><span>~0.5%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.5%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Carbon Monoxide (CO)</span><span>~0.1%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.1%"></div></div></div>
+      <div class="atmo-note">Pluto's atmosphere is extremely thin — surface pressure is about 10 microbars, roughly 100,000 times thinner than Earth's. It freezes onto the surface and collapses entirely when Pluto moves farther from the Sun. New Horizons revealed a blue haze layer from tholins (complex organic molecules).</div>
+    </div>
+  </div>
+</section>
+
+<section class="alt-bg" id="surface">
+  <div class="section-label">Surface Features</div>
+  <div class="section-title">A World of Surprises</div>
+  <div class="divider"></div>
+  <div class="two-col">
+    <div class="info-box">
+      <div class="fact-row"><div class="fact-icon">❤️</div><div><div class="fact-lbl">Tombaugh Regio</div><div class="fact-desc">The iconic heart-shaped plain named after Pluto's discoverer. The western lobe (Sputnik Planitia) is a 1,000 km wide nitrogen ice basin — smooth, crater-free, and geologically young, still being resurfaced today by convective ice cells.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">⛰️</div><div><div class="fact-lbl">Tenzing Montes</div><div class="fact-desc">Mountains of water ice up to 3,500 metres high — as tall as the Alps — rising abruptly from the edge of the nitrogen plains. They stand on a substrate of water ice rigid enough at −229°C to support their height.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">🌋</div><div><div class="fact-lbl">Wright Mons</div><div class="fact-desc">A 150 km wide, 4 km tall feature that may be a cryovolcano — a volcano that erupts ice, water, ammonia, or methane instead of lava. If confirmed, it would be one of the largest cryovolcanoes known.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">🔴</div><div><div class="fact-lbl">Tholin Dark Regions</div><div class="fact-desc">The dark reddish regions (like Cthulhu Macula) are coated in tholins — complex organic molecules created when solar radiation and cosmic rays react with nitrogen and methane ices. These same compounds may be relevant to the origin of life chemistry.</div></div></div>
+    </div>
+    <div class="prose">
+      <p>The New Horizons flyby in 2015 revealed that Pluto is far more geologically diverse and active than anyone expected. The assumption had been that at such extreme cold and distance, Pluto would be a dead, heavily cratered world like the outer moons of the giant planets.</p>
+      <p>Instead, Sputnik Planitia appears to be geologically active on timescales of hundreds of thousands of years — nitrogen ice slowly overturns in convection cells driven by Pluto's internal heat, continuously erasing craters and producing a smooth, young surface. Some of its terrain is estimated to be less than 10 million years old.</p>
+      <p>The discovery of possible cryovolcanoes raises the tantalising question of whether Pluto might harbour liquid water beneath its surface — an interior ocean kept liquid by radiogenic heating from its rocky core, similar to what is suspected on Europa and Enceladus. This remains speculative but is supported by models of Pluto's thermal evolution.</p>
+    </div>
+  </div>
+</section>
+
+<section id="moons">
+  <div class="section-label">Natural Satellites</div>
+  <div class="section-title">Pluto's Moons</div>
+  <div class="divider"></div>
+  <p class="moons-intro">Pluto has five known moons: Charon, Styx, Nix, Kerberos, and Hydra. Charon is so large relative to Pluto that the two are often described as a double dwarf planet system, orbiting a common point in space between them.</p>
+  <div class="moons-grid">
+    <div class="moon-card"><div class="moon-icon">⚫</div><div class="moon-name">Charon</div><div class="moon-rank">Half Pluto's Diameter</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">1,212 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">6.39 days (tidally locked)</span></div><div class="moon-stat-row"><span class="moon-stat-label">Relative Size</span><span class="moon-stat-val">Largest moon:planet ratio</span></div><div class="moon-desc">Charon is half Pluto's size — the largest moon relative to its parent body of any known moon. Both Pluto and Charon are tidally locked to each other, always showing the same face. Charon has a mysterious dark red polar cap called Mordor Macula, likely from tholins captured from Pluto's escaping atmosphere.</div></div>
+    <div class="moon-card"><div class="moon-icon">⬜</div><div class="moon-name">Nix &amp; Hydra</div><div class="moon-rank">Small Outer Moons</div><div class="moon-stat-row"><span class="moon-stat-label">Nix Diameter</span><span class="moon-stat-val">~50 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Hydra Diameter</span><span class="moon-stat-val">~64 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Colour</span><span class="moon-stat-val">Bright white (pure water ice)</span></div><div class="moon-desc">Nix and Hydra are small, irregularly shaped moons with surfaces of nearly pure water ice — the brightest surfaces in the solar system. They spin chaotically, tumbling unpredictably as they orbit, because the gravitational influence of both Pluto and Charon constantly perturbs their rotation.</div></div>
+    <div class="moon-card"><div class="moon-icon">🔘</div><div class="moon-name">Styx &amp; Kerberos</div><div class="moon-rank">Smallest Known Moons</div><div class="moon-stat-row"><span class="moon-stat-label">Styx Diameter</span><span class="moon-stat-val">~16 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Kerberos Diameter</span><span class="moon-stat-val">~12–34 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Discovery</span><span class="moon-stat-val">Hubble, 2011–2012</span></div><div class="moon-desc">Styx and Kerberos are the smallest and most recently discovered of Pluto's moons, found by the Hubble Space Telescope while searching for hazards ahead of New Horizons. Kerberos appears to have a double-lobed shape, suggesting it formed from the merger of two smaller bodies.</div></div>
+  </div>
+</section>
+
+<section class="alt-bg" id="temperatures">
+  <div class="section-label">Thermal Profile</div>
+  <div class="section-title">Temperature Extremes</div>
+  <div class="divider"></div>
+  <div class="temp-grid">
+    <div class="temp-card"><div class="temp-icon">🪨</div><div class="temp-label">Core Temperature</div><div class="temp-val">~−73°C</div><div class="temp-desc">Pluto's rocky core is warmer than its surface, heated by radioactive decay — potentially enough to maintain a liquid ocean beneath the ice shell.</div></div>
+    <div class="temp-card"><div class="temp-icon">❄️</div><div class="temp-label">Surface Average</div><div class="temp-val">−229°C</div><div class="temp-desc">Pluto's average surface temperature — cold enough for nitrogen to freeze solid, but water ice behaves as rigid rock at these temperatures.</div></div>
+    <div class="temp-card"><div class="temp-icon">🌑</div><div class="temp-label">Dark Region Temp</div><div class="temp-val">−233°C</div><div class="temp-desc">The dark tholin-coated regions absorb more sunlight but are still extraordinarily cold — among the coldest surfaces in the solar system.</div></div>
+  </div>
+</section>
+
+<section id="missions">
+  <div class="section-label">Exploration History</div>
+  <div class="section-title">Missions to Pluto</div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1930</div><div class="tl-mission">Discovery — Clyde Tombaugh</div><div class="tl-desc">Pluto was discovered on 18 February 1930 by 24-year-old Clyde Tombaugh at the Lowell Observatory in Arizona, by comparing photographic plates of the sky taken on different nights and finding a point of light that had moved. It was the first Kuiper Belt Object ever found, though the Kuiper Belt wouldn't be theorised for another 20 years.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1978</div><div class="tl-mission">Charon Discovery — James Christy</div><div class="tl-desc">Astronomer James Christy noticed a bump on Pluto's image that moved regularly, revealing a large moon — later named Charon. This discovery allowed scientists to calculate Pluto's true mass for the first time, revealing it was far smaller than previously believed.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">2006</div><div class="tl-mission">New Horizons Launch — NASA</div><div class="tl-desc">New Horizons launched on 19 January 2006 — ironically the same year Pluto was demoted to dwarf planet. It carried some of Clyde Tombaugh's ashes as a tribute to Pluto's discoverer. The spacecraft travelled at over 58,000 km/h — the fastest spacecraft ever launched at the time.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">2015</div><div class="tl-mission">New Horizons Flyby — NASA</div><div class="tl-desc">On 14 July 2015, New Horizons flew within 12,500 km of Pluto's surface — the closest any spacecraft has ever come. In 24 hours of close approach it collected more data about Pluto than had been gathered in the 85 years since its discovery. The images revealed Pluto as a world of stunning geological complexity, completely overturning prior assumptions. Data transmission took over a year to fully download at interplanetary distances.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">2019 – ongoing</div><div class="tl-mission">New Horizons — Kuiper Belt Extended Mission</div><div class="tl-desc">After Pluto, New Horizons flew past Arrokoth (2014 MU69) — a contact binary Kuiper Belt Object — in January 2019, the most distant object ever explored by a spacecraft. New Horizons continues outward into the Kuiper Belt, still functioning, studying the outer heliosphere.</div></div>
+  </div>
+</section>
+
+<section id="comparison">
+  <div class="section-label">Comparison</div>
+  <div class="section-title">Pluto vs Earth's Moon</div>
+  <div class="divider"></div>
+  <div class="compare-grid">
+    <div class="compare-card"><div class="compare-planet-name p-name">♇ Pluto</div><div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">2,376 km</span></div><div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">1.30 × 10²² kg</span></div><div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">0.62 m/s²</span></div><div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">6.39 Earth days</span></div><div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">248 Earth years</span></div><div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">5</span></div><div class="compare-row"><span class="compare-row-label">Classification</span><span class="compare-row-val">Dwarf Planet</span></div><div class="compare-row"><span class="compare-row-label">Atmosphere</span><span class="compare-row-val">Thin (N₂, CH₄)</span></div></div>
+    <div class="compare-card"><div class="compare-planet-name e-name">🌕 Earth's Moon</div><div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">3,474 km</span></div><div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">7.34 × 10²² kg</span></div><div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">1.62 m/s²</span></div><div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">27.3 Earth days</span></div><div class="compare-row"><span class="compare-row-label">Orbit Period</span><span class="compare-row-val">27.3 Earth days</span></div><div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">0</span></div><div class="compare-row"><span class="compare-row-label">Classification</span><span class="compare-row-val">Natural Satellite</span></div><div class="compare-row"><span class="compare-row-label">Atmosphere</span><span class="compare-row-val">Essentially none</span></div></div>
+  </div>
+</section>
+
+<section class="alt-bg" id="facts">
+  <div class="section-label">Did You Know?</div>
+  <div class="section-title">Fun Facts</div>
+  <div class="divider"></div>
+  <div class="facts-grid">
+    <div class="fact-card"><div class="fact-num">01</div><div class="fact-text"><strong>Pluto is smaller than the United States is wide.</strong> Pluto's diameter of 2,376 km is narrower than the distance from New York to Los Angeles (~4,500 km). It is smaller than Earth's Moon.</div></div>
+    <div class="fact-card"><div class="fact-num">02</div><div class="fact-text"><strong>Pluto and Charon are tidally locked to each other.</strong> They always show the same face to one another — the only known case in the solar system where both a planet and its moon are mutually tidally locked. Standing on Pluto, Charon would never rise or set.</div></div>
+    <div class="fact-card"><div class="fact-num">03</div><div class="fact-text"><strong>It has a heart.</strong> Tombaugh Regio — the iconic heart-shaped nitrogen ice plain — is roughly the size of Texas and Oklahoma combined. The western lobe is geologically active, its surface renewed by convecting nitrogen ice every few hundred thousand years.</div></div>
+    <div class="fact-card"><div class="fact-num">04</div><div class="fact-text"><strong>Sunlight reaches Pluto — barely.</strong> At Pluto's average distance, the Sun appears just 1/1000th as bright as on Earth — about 250–300 times brighter than a full moon on Earth. It would appear as an extremely brilliant star rather than a disc to the naked eye.</div></div>
+    <div class="fact-card"><div class="fact-num">05</div><div class="fact-text"><strong>No human-made object will reach Pluto again for decades.</strong> New Horizons flew past in 2015 and no follow-up mission is approved. The next spacecraft to visit Pluto, if ever funded and launched, would not arrive until the 2040s at the earliest.</div></div>
+    <div class="fact-card"><div class="fact-num">06</div><div class="fact-text"><strong>Pluto's mountains are as tall as the Alps.</strong> Despite being a dwarf planet, Pluto has mountain ranges of water ice up to 3,500 metres high. Water ice at −229°C is as rigid as rock, strong enough to support tall mountain ranges on Pluto's low-gravity surface.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links"><a href="index.html">Home</a><a href="planets.html">Planets</a><a href="stars.html">Stars</a><a href="facts.html">Facts</a></nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA &amp; ESA / New Horizons</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+window.addEventListener('load', function () {
+(function () {
+  const canvas = document.getElementById('main-canvas');
+  const wrap   = canvas.parentElement;
+  const S      = Math.min(wrap.clientWidth || 460, 460);
+  canvas.style.width  = S + 'px';
+  canvas.style.height = S + 'px';
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(S, S);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  camera.position.set(0, 0, 2.9);
+
+  scene.add(new THREE.AmbientLight(0x100808, 0.4));
+  const sun = new THREE.DirectionalLight(0xffe8d8, 1.6);
+  sun.position.set(5, 2, 4); scene.add(sun);
+  const fill2 = new THREE.DirectionalLight(0x201010, 0.25);
+  fill2.position.set(-4, -1, -3); scene.add(fill2);
+
+  function makeTexture() {
+    const T = 1024, c = document.createElement('canvas');
+    c.width = c.height = T; const ctx = c.getContext('2d');
+
+    // Base tan/beige
+    ctx.fillStyle = '#c8a888'; ctx.fillRect(0, 0, T, T);
+
+    // Dark reddish-brown tholin regions
+    const tholins = [
+      {x:.15,y:.62,w:.28,h:.25,col:'#6a3820'},{x:.7,y:.18,w:.22,h:.32,col:'#7a3818'},
+      {x:.05,y:.1, w:.18,h:.2, col:'#5a2e14'},{x:.75,y:.7, w:.2, h:.22,col:'#6e3820'},
+      {x:.4, y:.8, w:.3, h:.15,col:'#7e4228'},{x:.55,y:.05,w:.15,h:.18,col:'#6a3018'},
+    ];
+    tholins.forEach(r=>{
+      const ri=parseInt(r.col.slice(1,3),16),g=parseInt(r.col.slice(3,5),16),b=parseInt(r.col.slice(5,7),16);
+      const rg=ctx.createRadialGradient(r.x*T+(r.w*T/2),r.y*T+(r.h*T/2),0,r.x*T+(r.w*T/2),r.y*T+(r.h*T/2),Math.max(r.w,r.h)*T*.7);
+      rg.addColorStop(0,`rgba(${ri},${g},${b},0.85)`);rg.addColorStop(1,`rgba(${ri},${g},${b},0)`);
+      ctx.fillStyle=rg;ctx.fillRect(0,0,T,T);
+    });
+
+    // The HEART — Tombaugh Regio (bright nitrogen ice)
+    // Draw heart shape in the center-right area
+    ctx.save();
+    ctx.translate(T*0.58, T*0.52);
+    ctx.scale(T*0.13, T*0.11);
+    ctx.beginPath();
+    // Heart path
+    ctx.moveTo(0,-1);
+    ctx.bezierCurveTo(0,-2.5,2.5,-2.5,2.5,0);
+    ctx.bezierCurveTo(2.5,1.5,0,3,0,4);
+    ctx.bezierCurveTo(0,3,-2.5,1.5,-2.5,0);
+    ctx.bezierCurveTo(-2.5,-2.5,0,-2.5,0,-1);
+    ctx.closePath();
+    const hg=ctx.createRadialGradient(0,1,0,0,1,3);
+    hg.addColorStop(0,'rgba(240,235,220,0.95)');hg.addColorStop(.6,'rgba(225,218,200,0.88)');hg.addColorStop(1,'rgba(210,200,180,0)');
+    ctx.fillStyle=hg;ctx.fill();
+    ctx.restore();
+
+    // Bright polar cap
+    const pg=ctx.createRadialGradient(T/2,0,0,T/2,0,T*.22);
+    pg.addColorStop(0,'rgba(235,228,210,0.7)');pg.addColorStop(1,'rgba(235,228,210,0)');
+    ctx.fillStyle=pg;ctx.fillRect(0,0,T,T*.22);
+
+    // Subtle surface texture
+    let seed=37;const rng=()=>{seed=(seed*1664525+1013904223)&0xffffffff;return (seed>>>0)/0xffffffff;};
+    for(let i=0;i<20;i++){const cx=rng()*T,cy=rng()*T,cr=rng()*30+10;const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,cr);const a=rng()*.12+.04;cg.addColorStop(0,`rgba(100,60,30,${a})`);cg.addColorStop(1,'rgba(100,60,30,0)');ctx.fillStyle=cg;ctx.fillRect(0,0,T,T);}
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 96, 96),
+    new THREE.MeshStandardMaterial({ map: makeTexture(), roughness:.75, metalness:.0, color: new THREE.Color(0xfff0e8) })
+  );
+  planet.rotation.z = 2.125; // 122.5° tilt (retrograde)
+  scene.add(planet);
+
+  // Stars — more of them since Pluto is in deep space
+  const sp=[];for(let i=0;i<1800;i++){const t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1),r=40+Math.random()*30;sp.push(r*Math.sin(p)*Math.cos(t),r*Math.sin(p)*Math.sin(t),r*Math.cos(p));}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.13,sizeAttenuation:true})));
+
+  let drag=false,px=0,py=0,vx=0,vy=0,rx=0,ry=0;
+  canvas.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;vx=vy=0;canvas.style.cursor='grabbing';},{passive:true});
+  canvas.addEventListener('mousemove',e=>{if(!drag)return;vx=(e.clientX-px)*.008;vy=(e.clientY-py)*.008;ry+=vx;rx+=vy;rx=Math.max(-1.2,Math.min(1.2,rx));px=e.clientX;py=e.clientY;},{passive:true});
+  canvas.addEventListener('mouseup',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('mouseleave',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('touchstart',e=>{drag=true;px=e.touches[0].clientX;py=e.touches[0].clientY;vx=vy=0;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(!drag)return;vx=(e.touches[0].clientX-px)*.008;vy=(e.touches[0].clientY-py)*.008;ry+=vx;rx+=vy;rx=Math.max(-1.2,Math.min(1.2,rx));px=e.touches[0].clientX;py=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',()=>{drag=false;});
+
+  let f=0;
+  (function animate(){requestAnimationFrame(animate);f++;
+    if(!drag){vx*=.92;vy*=.92;ry+=vx;rx+=vy;if(Math.abs(vx)<.0004&&Math.abs(vy)<.0004){ry+=.0012;vx=vy=0;}}
+    planet.rotation.y=ry; planet.rotation.x=rx;
+    planet.position.y=Math.sin(f*.006)*.006;
+    renderer.render(scene,camera);})();
+
+  window.addEventListener('resize',()=>{const s=Math.min(canvas.parentElement.clientWidth,460);canvas.style.width=s+'px';canvas.style.height=s+'px';renderer.setSize(s,s);});
+})();
+});
+</script>
+<script>
+  const bars=document.querySelectorAll('.atmo-bar-fill');
+  const targets=Array.from(bars).map(b=>b.style.width);
+  bars.forEach(b=>b.style.width='0');
+  new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){bars.forEach((b,i)=>b.style.width=targets[i]);}});},{threshold:.3}).observe(document.querySelector('.info-box'));
+</script>
+</body>
+</html>

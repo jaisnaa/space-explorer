@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Uranus — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#050d0e;--surface:#071011;--card:#091415;--border:#0e2426;--accent:#4dd9d5;--accent2:#7fecea;--planet:#4dd9d5;--planet2:#a8f0ee;--text:#e0f8f8;--muted:#5a8a8c}
+    html{scroll-behavior:smooth}
+    body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+    .back-btn{position:fixed;top:1rem;left:1.5rem;z-index:200;display:inline-flex;align-items:center;gap:.45rem;font-family:'Orbitron',sans-serif;font-size:.72rem;letter-spacing:.08em;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:.45rem 1rem;transition:background .2s,color .2s;background:rgba(5,13,14,.92);backdrop-filter:blur(14px);white-space:nowrap}
+    .back-btn:hover{background:var(--accent);color:#000}
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:.9rem 2rem;background:rgba(5,13,14,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+    nav .logo{font-family:'Orbitron',sans-serif;font-size:.9rem;font-weight:700;color:var(--text);text-decoration:none}
+    nav .logo span{color:var(--accent)}
+    .hero{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3rem;padding:7rem 5vw 4rem;position:relative;overflow:hidden}
+    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 70% 50%,rgba(77,217,213,.06) 0%,transparent 70%);pointer-events:none}
+    .hero-text{position:relative;z-index:1}
+    .planet-label{font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.25em;color:var(--planet2);text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+    .planet-label::before{content:'';width:24px;height:1px;background:var(--planet2)}
+    h1{font-family:'Orbitron',sans-serif;font-size:clamp(2.8rem,6vw,5.5rem);font-weight:900;line-height:1.05;background:linear-gradient(135deg,#b0f8f8 20%,var(--planet2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.25rem}
+    .tagline{font-size:1.15rem;font-weight:300;color:var(--muted);line-height:1.7;max-width:480px;margin-bottom:2rem}
+    .hero-badges{display:flex;gap:.6rem;flex-wrap:wrap}
+    .badge{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.1em;padding:.35rem .9rem;border-radius:20px;border:1px solid}
+    .b1{border-color:#0d3a3c;color:#1a6a6c;background:rgba(13,58,60,.08)}
+    .b2{border-color:#0a2a30;color:#155060;background:rgba(10,42,48,.08)}
+    .b3{border-color:#0c3030;color:#185858;background:rgba(12,48,48,.08)}
+    .canvas-wrap{position:relative;display:flex;justify-content:center;align-items:center}
+    #main-canvas{display:block;width:100%;max-width:500px;height:auto;aspect-ratio:1;cursor:grab;filter:drop-shadow(0 0 80px rgba(77,217,213,.3))}
+    #main-canvas:active{cursor:grabbing}
+    .canvas-hint{position:absolute;bottom:-2rem;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--muted);letter-spacing:.1em;display:flex;align-items:center;gap:.35rem;animation:fadeHint 3s ease 2s forwards;opacity:1}
+    @keyframes fadeHint{to{opacity:0}}
+    .scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;color:var(--muted);font-size:.65rem;letter-spacing:.15em;animation:bounce 2s infinite}
+    @keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+    section{padding:5rem 5vw}
+    .section-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.25em;color:var(--accent);text-transform:uppercase;margin-bottom:.6rem}
+    .section-title{font-family:'Orbitron',sans-serif;font-size:clamp(1.4rem,3vw,2.2rem);font-weight:700;color:var(--text);margin-bottom:2.5rem}
+    .divider{width:48px;height:2px;background:linear-gradient(90deg,var(--planet2),transparent);margin-bottom:2.5rem}
+    .quick-stats{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:2.5rem 5vw}
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .stat-card{background:var(--card);padding:1.5rem 1.25rem;transition:background .2s}
+    .stat-card:hover{background:#0d1e20}
+    .stat-label{font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem}
+    .stat-value{font-family:'Orbitron',sans-serif;font-size:1.25rem;font-weight:700;color:var(--planet2)}
+    .stat-unit{font-family:'Exo 2',sans-serif;font-size:.7rem;color:var(--muted);margin-top:.2rem}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+    .prose p{color:var(--muted);line-height:1.85;font-size:1rem;margin-bottom:1.2rem}
+    .prose p:last-child{margin-bottom:0}
+    .info-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+    .info-box-title{font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:.15em;color:var(--planet2);margin-bottom:1.2rem;text-transform:uppercase}
+    .atmo-bar-wrap{margin-bottom:1rem}
+    .atmo-bar-label{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:.35rem}
+    .atmo-bar-bg{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+    .atmo-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--planet2),var(--accent));transition:width 1.2s cubic-bezier(.22,.61,.36,1)}
+    .atmo-note{font-size:.8rem;color:var(--muted);line-height:1.6;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .alt-bg{background:var(--surface)}
+    .fact-row{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.4rem}
+    .fact-row:last-child{margin-bottom:0}
+    .fact-icon{font-size:1.4rem;flex-shrink:0;width:2.4rem;text-align:center}
+    .fact-lbl{font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:.08em;color:var(--planet);margin-bottom:.25rem}
+    .fact-desc{font-size:.85rem;color:var(--muted);line-height:1.6}
+    .moons-intro{color:var(--muted);line-height:1.85;font-size:1rem;max-width:720px;margin-bottom:2.5rem}
+    .moons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem}
+    .moon-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem;transition:border-color .2s,transform .2s}
+    .moon-card:hover{border-color:var(--planet2);transform:translateY(-3px)}
+    .moon-icon{font-size:2rem;margin-bottom:.75rem}
+    .moon-name{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;color:var(--planet2);margin-bottom:.25rem}
+    .moon-rank{font-size:.75rem;color:var(--muted);margin-bottom:1rem;letter-spacing:.06em}
+    .moon-stat-row{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--border);font-size:.82rem}
+    .moon-stat-row:last-of-type{border-bottom:none}
+    .moon-stat-label{color:var(--muted)}
+    .moon-stat-val{color:var(--text);font-weight:600}
+    .moon-desc{font-size:.85rem;color:var(--muted);line-height:1.65;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .temp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+    .temp-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:2rem 1.5rem;text-align:center;position:relative;overflow:hidden}
+    .temp-icon{font-size:2rem;margin-bottom:.75rem}
+    .temp-label{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.5rem}
+    .temp-val{font-family:'Orbitron',sans-serif;font-size:2rem;font-weight:900;color:var(--planet2)}
+    .temp-desc{font-size:.8rem;color:var(--muted);margin-top:.5rem;line-height:1.5}
+    .timeline{position:relative;padding-left:2rem}
+    .timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--planet2) 0%,var(--accent) 60%,transparent 100%)}
+    .tl-item{position:relative;margin-bottom:2.5rem;padding-left:1.5rem}
+    .tl-item:last-child{margin-bottom:0}
+    .tl-dot{position:absolute;left:-2rem;top:.35rem;width:14px;height:14px;border-radius:50%;background:var(--planet2);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--planet2)}
+    .tl-year{font-family:'Orbitron',sans-serif;font-size:.7rem;color:var(--planet2);letter-spacing:.1em;margin-bottom:.25rem}
+    .tl-mission{font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:.4rem}
+    .tl-desc{font-size:.9rem;color:var(--muted);line-height:1.65}
+    .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem}
+    .compare-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+    .compare-planet-name{font-family:'Orbitron',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:1.25rem}
+    .p-name{color:var(--planet2)}
+    .e-name{color:#4fc3f7}
+    .compare-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:.85rem}
+    .compare-row:last-child{border-bottom:none}
+    .compare-row-label{color:var(--muted)}
+    .compare-row-val{font-weight:600;color:var(--text)}
+    .facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem}
+    .fact-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;display:flex;gap:1rem;align-items:flex-start;transition:border-color .2s,transform .2s}
+    .fact-card:hover{border-color:var(--planet2);transform:translateY(-3px)}
+    .fact-num{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:900;color:var(--planet2);opacity:.4;line-height:1;flex-shrink:0;min-width:2rem}
+    .fact-text{font-size:.9rem;color:var(--muted);line-height:1.7}
+    .fact-text strong{color:var(--text)}
+    footer{background:var(--surface);border-top:1px solid var(--border);padding:2.5rem 5vw;display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+    .footer-logo{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700}
+    .footer-logo span{color:var(--accent)}
+    .footer-links{display:flex;gap:2rem;flex-wrap:wrap;justify-content:center}
+    .footer-links a{font-family:'Orbitron',sans-serif;font-size:.65rem;letter-spacing:.1em;color:var(--muted);text-decoration:none;transition:color .2s}
+    .footer-links a:hover{color:var(--accent)}
+    .footer-copy{font-size:.8rem;color:var(--muted);opacity:.6}
+    @media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:6rem}#main-canvas{max-width:300px}.two-col,.compare-grid{grid-template-columns:1fr}.temp-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<a href="planets.html" class="back-btn">← Planets</a>
+<nav><a href="index.html" class="logo">Space<span>Explorer</span></a></nav>
+
+<section class="hero">
+  <div class="hero-text">
+    <div class="planet-label">Seventh Planet from the Sun</div>
+    <h1>Uranus</h1>
+    <p class="tagline">The sideways ice giant — a frigid world that rolls around the Sun on its side, with a tilt so extreme that each pole experiences 42 years of continuous sunlight followed by 42 years of darkness.</p>
+    <div class="hero-badges">
+      <span class="badge b1">Ice Giant</span>
+      <span class="badge b2">Outer Solar System</span>
+      <span class="badge b3">Tilted 98°</span>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="main-canvas"></canvas>
+    <div class="canvas-hint"><span style="font-size:.9rem">🖱</span> Drag to rotate freely</div>
+  </div>
+  <div class="scroll-cue">
+    <span>SCROLL</span>
+    <svg width="14" height="20" viewBox="0 0 14 20" fill="none"><path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </div>
+</section>
+
+<div class="quick-stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Diameter</div><div class="stat-value">50,724</div><div class="stat-unit">km</div></div>
+    <div class="stat-card"><div class="stat-label">Mass</div><div class="stat-value">8.68 ×10²⁵</div><div class="stat-unit">kg (14.5× Earth)</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Period</div><div class="stat-value">84.01</div><div class="stat-unit">Earth years</div></div>
+    <div class="stat-card"><div class="stat-label">Day Length</div><div class="stat-value">17h 14m</div><div class="stat-unit">retrograde rotation</div></div>
+    <div class="stat-card"><div class="stat-label">Distance from Sun</div><div class="stat-value">2.87B</div><div class="stat-unit">km (avg)</div></div>
+    <div class="stat-card"><div class="stat-label">Axial Tilt</div><div class="stat-value">97.77°</div><div class="stat-unit">rolls on its side</div></div>
+  </div>
+</div>
+
+<section id="overview">
+  <div class="section-label">Overview</div>
+  <div class="section-title">The Sideways Ice Giant</div>
+  <div class="divider"></div>
+  <div class="two-col">
+    <div class="prose">
+      <p>Uranus is the seventh planet from the Sun and the third largest by diameter. Unlike Jupiter and Saturn, which are gas giants composed mainly of hydrogen and helium, Uranus is classified as an ice giant — its interior is dominated by a hot, dense fluid of water, methane, and ammonia ices, with only a thin outer layer of hydrogen and helium gas.</p>
+      <p>Its defining characteristic is its extreme axial tilt of 97.77 degrees — essentially rolling on its side as it orbits the Sun. This means Uranus's poles point nearly directly at the Sun at different points in its 84-year orbit, resulting in seasons of extraordinary length: each pole experiences around 42 years of continuous sunlight, followed by 42 years of complete darkness.</p>
+      <p>The planet's striking blue-green colour comes from methane in its upper atmosphere, which absorbs red wavelengths of sunlight and reflects blue-green light back to space. Despite being the third largest planet, Uranus is the coldest planetary atmosphere in the solar system, reaching a minimum temperature of −224°C.</p>
+      <p>Uranus has a faint ring system of 13 known rings, discovered in 1977 — predating Voyager 2's flyby. Unlike Saturn's broad icy rings, Uranus's rings are dark, narrow, and composed of larger particles with very low reflectivity.</p>
+    </div>
+    <div class="info-box">
+      <div class="info-box-title">Atmospheric Composition</div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Hydrogen (H₂)</span><span>82.5%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:82.5%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Helium (He)</span><span>15.2%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:15.2%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Methane (CH₄)</span><span>2.3%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:2.3%"></div></div></div>
+      <div class="atmo-bar-wrap"><div class="atmo-bar-label"><span>Hydrogen deuteride</span><span>0.009%</span></div><div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.009%"></div></div></div>
+      <div class="atmo-note">Interior composed of water, methane, and ammonia ices under extreme pressure — the source of the "ice giant" classification. Trace ethane and acetylene detected in the stratosphere.</div>
+    </div>
+  </div>
+</section>
+
+<section class="alt-bg" id="tilt">
+  <div class="section-label">Unique Features</div>
+  <div class="section-title">What Makes Uranus Unique</div>
+  <div class="divider"></div>
+  <div class="two-col">
+    <div class="info-box">
+      <div class="fact-row"><div class="fact-icon">↔️</div><div><div class="fact-lbl">Extreme Axial Tilt</div><div class="fact-desc">At 97.77°, Uranus essentially rolls around the Sun on its side. Scientists believe a massive collision with an Earth-sized object early in the solar system's history knocked it into this orientation.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">🌡️</div><div><div class="fact-lbl">Coldest Atmosphere</div><div class="fact-desc">Despite not being the farthest planet, Uranus holds the record for the coldest planetary atmosphere at −224°C. It emits virtually no internal heat — unlike all other giant planets.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">💍</div><div><div class="fact-lbl">Dark Narrow Rings</div><div class="fact-desc">Uranus has 13 known rings, all oriented nearly vertically due to the planet's tilt. They are dark, narrow, and made of large particles with very low reflectivity — almost invisible from Earth.</div></div></div>
+      <div class="fact-row"><div class="fact-icon">🧲</div><div><div class="fact-lbl">Tilted Magnetic Field</div><div class="fact-desc">Uranus's magnetic field is tilted 59° from its rotational axis and offset from the centre — generating a highly asymmetric magnetosphere that wobbles as the planet rotates.</div></div></div>
+    </div>
+    <div class="prose">
+      <p>One of the greatest mysteries of Uranus is why it radiates so little internal heat. Jupiter, Saturn, and Neptune all emit significantly more energy than they receive from the Sun — residual warmth from formation. Uranus emits almost none, meaning its interior must be structured in a way that traps heat rather than allowing it to escape.</p>
+      <p>The planet's bizarre magnetic field — generated not at its core but in a shell of electrically conducting water and ammonia at about a third of the planet's radius — produces a magnetosphere that changes drastically as Uranus rotates, opening and closing like a valve every half rotation.</p>
+      <p>Uranus's moons are all named after characters from the works of William Shakespeare and Alexander Pope — a unique distinction among planetary moon systems. Its largest moons, Titania and Oberon, were discovered by William Herschel in 1787, the same year he had discovered Uranus itself six years prior.</p>
+    </div>
+  </div>
+</section>
+
+<section id="moons">
+  <div class="section-label">Natural Satellites</div>
+  <div class="section-title">Major Moons of Uranus</div>
+  <div class="divider"></div>
+  <p class="moons-intro">Uranus has 28 known moons, all named after characters from Shakespeare and Alexander Pope. The five largest — Miranda, Ariel, Umbriel, Titania, and Oberon — are geologically diverse worlds showing evidence of ancient geological activity.</p>
+  <div class="moons-grid">
+    <div class="moon-card"><div class="moon-icon">🔵</div><div class="moon-name">Titania</div><div class="moon-rank">Largest Moon of Uranus</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">1,578 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">8.71 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Surface</span><span class="moon-stat-val">Ice &amp; rock</span></div><div class="moon-desc">Titania features enormous canyons and fault scarps suggesting geological activity in its past. It may harbour a subsurface liquid water ocean. Its surface is a mix of heavily cratered terrain and smoother, younger regions.</div></div>
+    <div class="moon-card"><div class="moon-icon">⚫</div><div class="moon-name">Oberon</div><div class="moon-rank">Second Largest Moon</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">1,523 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">13.46 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Surface</span><span class="moon-stat-val">Dark, cratered</span></div><div class="moon-desc">Oberon is the outermost large moon of Uranus, with a heavily cratered surface indicating an ancient, geologically inactive world. Dark material on crater floors suggests carbon-rich material or hydrocarbons deposited over billions of years.</div></div>
+    <div class="moon-card"><div class="moon-icon">🟤</div><div class="moon-name">Umbriel</div><div class="moon-rank">Darkest Uranian Moon</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">1,169 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">4.14 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Albedo</span><span class="moon-stat-val">Very low (0.21)</span></div><div class="moon-desc">Umbriel is the darkest of Uranus's large moons and shows little sign of resurfacing. A mysterious bright ring on its surface — the Wunda crater — stands out against the generally dark terrain and remains poorly understood.</div></div>
+    <div class="moon-card"><div class="moon-icon">🌑</div><div class="moon-name">Miranda</div><div class="moon-rank">Most Geologically Extreme Moon</div><div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">472 km</span></div><div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">1.41 days</span></div><div class="moon-stat-row"><span class="moon-stat-label">Feature</span><span class="moon-stat-val">Verona Rupes cliff</span></div><div class="moon-desc">Miranda is the most geologically bizarre moon in the solar system — a patchwork of wildly different terrain types. Its Verona Rupes cliff face is up to 20 km high, the tallest known cliff in the solar system. An object falling from its top would take 10 minutes to reach the bottom.</div></div>
+  </div>
+</section>
+
+<section class="alt-bg" id="temperatures">
+  <div class="section-label">Thermal Profile</div>
+  <div class="section-title">Temperature Extremes</div>
+  <div class="divider"></div>
+  <div class="temp-grid">
+    <div class="temp-card"><div class="temp-icon">🔥</div><div class="temp-label">Core Temperature</div><div class="temp-val">4,727°C</div><div class="temp-desc">The core is relatively cool compared to other giant planets — consistent with Uranus emitting almost no internal heat.</div></div>
+    <div class="temp-card"><div class="temp-icon">☁️</div><div class="temp-label">Cloud Top Temp</div><div class="temp-val">−197°C</div><div class="temp-desc">The visible methane cloud layer sits at around −197°C, giving Uranus its characteristic blue-green colour.</div></div>
+    <div class="temp-card"><div class="temp-icon">❄️</div><div class="temp-label">Minimum Recorded</div><div class="temp-val">−224°C</div><div class="temp-desc">The coldest temperature recorded in any planetary atmosphere in the solar system — colder than Neptune despite being closer to the Sun.</div></div>
+  </div>
+</section>
+
+<section id="missions">
+  <div class="section-label">Exploration History</div>
+  <div class="section-title">Missions to Uranus</div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1781</div><div class="tl-mission">Discovery — William Herschel</div><div class="tl-desc">Uranus was the first planet discovered with a telescope. William Herschel initially thought it was a comet, but its circular orbit confirmed it as a new planet — the first discovered in recorded history.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1977</div><div class="tl-mission">Ring Discovery — Ground-based</div><div class="tl-desc">Uranus's rings were discovered serendipitously in 1977 when astronomers observed the planet occulting a star. The star's light blinked out and reappeared symmetrically on both sides of Uranus, revealing a ring system nine years before Voyager confirmed it.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">1986</div><div class="tl-mission">Voyager 2 — NASA</div><div class="tl-desc">The only spacecraft ever to visit Uranus. Voyager 2 flew past in January 1986, discovering 10 new moons, studying all five major moons in detail, confirming the ring system, and measuring the magnetic field. The flyby lasted just 6 hours due to the high speed required.</div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-year">2030s (proposed)</div><div class="tl-mission">Uranus Orbiter and Probe — NASA</div><div class="tl-desc">In 2022 the National Academies of Sciences named a Uranus orbiter and probe as the top priority for the next decade of planetary science. If approved and funded, it could launch in the early 2030s and arrive at Uranus in the early 2040s for a multi-year orbital study.</div></div>
+  </div>
+</section>
+
+<section id="comparison">
+  <div class="section-label">Comparison</div>
+  <div class="section-title">Uranus vs Earth</div>
+  <div class="divider"></div>
+  <div class="compare-grid">
+    <div class="compare-card"><div class="compare-planet-name p-name">⛢ Uranus</div><div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">50,724 km</span></div><div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">8.68 × 10²⁵ kg</span></div><div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">8.69 m/s²</span></div><div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">17h 14m</span></div><div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">84 Earth years</span></div><div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">28</span></div><div class="compare-row"><span class="compare-row-label">Type</span><span class="compare-row-val">Ice Giant</span></div><div class="compare-row"><span class="compare-row-label">Solid Surface</span><span class="compare-row-val">None</span></div></div>
+    <div class="compare-card"><div class="compare-planet-name e-name">🌍 Earth</div><div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">12,742 km</span></div><div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">5.97 × 10²⁴ kg</span></div><div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">9.81 m/s²</span></div><div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">24 hours</span></div><div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">365.25 days</span></div><div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">1</span></div><div class="compare-row"><span class="compare-row-label">Type</span><span class="compare-row-val">Rocky Planet</span></div><div class="compare-row"><span class="compare-row-label">Solid Surface</span><span class="compare-row-val">Yes</span></div></div>
+  </div>
+</section>
+
+<section class="alt-bg" id="facts">
+  <div class="section-label">Did You Know?</div>
+  <div class="section-title">Fun Facts</div>
+  <div class="divider"></div>
+  <div class="facts-grid">
+    <div class="fact-card"><div class="fact-num">01</div><div class="fact-text"><strong>Rolls around the Sun on its side.</strong> Uranus's 97.77° axial tilt means its poles point nearly at the Sun, giving it the most extreme seasons in the solar system — each lasting over 20 years.</div></div>
+    <div class="fact-card"><div class="fact-num">02</div><div class="fact-text"><strong>The coldest atmosphere in the solar system.</strong> At −224°C, Uranus's atmosphere is colder than Neptune's — despite Neptune being nearly 1.6 billion km farther from the Sun. Uranus barely emits any internal heat.</div></div>
+    <div class="fact-card"><div class="fact-num">03</div><div class="fact-text"><strong>It smells terrible.</strong> Scientists have confirmed hydrogen sulphide clouds in Uranus's upper atmosphere — meaning it smells strongly of rotten eggs. The clouds give it its pale blue-green hue combined with methane.</div></div>
+    <div class="fact-card"><div class="fact-num">04</div><div class="fact-text"><strong>Only one spacecraft has ever visited.</strong> Voyager 2 flew past in 1986 for just 6 hours. It remains the only spacecraft to have visited Uranus, meaning much of what we know comes from a single brief encounter nearly 40 years ago.</div></div>
+    <div class="fact-card"><div class="fact-num">05</div><div class="fact-text"><strong>Shakespearean moons.</strong> All 28 of Uranus's moons are named after characters from Shakespeare or Alexander Pope — Puck, Ariel, Miranda, Caliban, Prospero. No other planet has this distinction.</div></div>
+    <div class="fact-card"><div class="fact-num">06</div><div class="fact-text"><strong>Diamond rain may fall inside.</strong> Extreme pressures deep in Uranus's interior may compress carbon into diamond crystals that sink toward the core — potentially producing an ocean of liquid diamond with solid diamond icebergs floating in it.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links"><a href="index.html">Home</a><a href="planets.html">Planets</a><a href="stars.html">Stars</a><a href="facts.html">Facts</a></nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA &amp; ESA</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+window.addEventListener('load', function () {
+(function () {
+  const canvas = document.getElementById('main-canvas');
+  const wrap   = canvas.parentElement;
+  const S      = Math.min(wrap.clientWidth || 500, 500);
+  canvas.style.width  = S + 'px';
+  canvas.style.height = S + 'px';
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(S, S);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  camera.position.set(0, 0, 2.9);
+
+  scene.add(new THREE.AmbientLight(0x051818, 0.5));
+  const sun = new THREE.DirectionalLight(0xf0fff8, 1.8);
+  sun.position.set(5, 2, 4); scene.add(sun);
+  const fill2 = new THREE.DirectionalLight(0x103030, 0.3);
+  fill2.position.set(-4, -1, -3); scene.add(fill2);
+
+  function makeTexture() {
+    const T = 1024, c = document.createElement('canvas');
+    c.width = c.height = T; const ctx = c.getContext('2d');
+
+    // Base teal-blue gradient
+    const base = ctx.createLinearGradient(0, 0, 0, T);
+    base.addColorStop(0,   '#5ae8e0');
+    base.addColorStop(0.2, '#4dd4cc');
+    base.addColorStop(0.5, '#3ec8c0');
+    base.addColorStop(0.8, '#4dd4cc');
+    base.addColorStop(1,   '#5ae8e0');
+    ctx.fillStyle = base; ctx.fillRect(0, 0, T, T);
+
+    // Subtle banding
+    const bands = [
+      {y:0,  h:80,  col:'#62ece4',a:.3},{y:80, h:60,  col:'#38b8b0',a:.25},
+      {y:140,h:90,  col:'#50dcd4',a:.2},{y:230,h:50,  col:'#35a8a0',a:.3},
+      {y:280,h:100, col:'#48d0c8',a:.18},{y:380,h:70, col:'#3ab8b0',a:.25},
+      {y:450,h:80,  col:'#55ddd5',a:.2},{y:530,h:90,  col:'#3cbcb4',a:.28},
+      {y:620,h:60,  col:'#4eccc4',a:.18},{y:680,h:100,col:'#38b0a8',a:.25},
+      {y:780,h:80,  col:'#52d8d0',a:.2},{y:860,h:80, col:'#3eb8b0',a:.28},
+      {y:940,h:84,  col:'#4accc4',a:.2},
+    ];
+    bands.forEach(b=>{
+      const r=parseInt(b.col.slice(1,3),16),g=parseInt(b.col.slice(3,5),16),bl=parseInt(b.col.slice(5,7),16);
+      ctx.fillStyle=`rgba(${r},${g},${bl},${b.a})`; ctx.fillRect(0,b.y,T,b.h);
+    });
+
+    // Soft polar caps
+    const topG=ctx.createRadialGradient(T/2,0,0,T/2,0,T*.35);
+    topG.addColorStop(0,'rgba(180,255,250,0.35)'); topG.addColorStop(1,'rgba(180,255,250,0)');
+    ctx.fillStyle=topG; ctx.fillRect(0,0,T,T*.35);
+    const btmG=ctx.createRadialGradient(T/2,T,0,T/2,T,T*.35);
+    btmG.addColorStop(0,'rgba(180,255,250,0.35)'); btmG.addColorStop(1,'rgba(180,255,250,0)');
+    ctx.fillStyle=btmG; ctx.fillRect(0,T*.65,T,T*.35);
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 96, 96),
+    new THREE.MeshStandardMaterial({ map: makeTexture(), roughness:.5, metalness:.0, color: new THREE.Color(0xd0fffc) })
+  );
+  planet.rotation.z = 1.706; // 97.77° tilt
+  scene.add(planet);
+
+  // Rings (dark, vertical due to tilt)
+  const ringGeo = new THREE.RingGeometry(1.28, 1.72, 180, 2);
+  const rpos = ringGeo.attributes.position;
+  const ruv  = ringGeo.attributes.uv;
+  for(let i=0;i<rpos.count;i++){const x=rpos.getX(i),y=rpos.getY(i),r=Math.sqrt(x*x+y*y);ruv.setXY(i,(r-1.28)/(1.72-1.28),0);}
+  ruv.needsUpdate=true;
+  function makeRingTex(){const W=512,H=1,c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(40,60,60,0)');g.addColorStop(.08,'rgba(40,60,60,0.45)');g.addColorStop(.18,'rgba(50,70,70,0.6)');g.addColorStop(.3,'rgba(30,50,50,0.35)');g.addColorStop(.42,'rgba(55,75,75,0.55)');g.addColorStop(.56,'rgba(35,55,55,0.4)');g.addColorStop(.68,'rgba(50,70,70,0.5)');g.addColorStop(.8,'rgba(40,60,60,0.3)');g.addColorStop(.92,'rgba(45,65,65,0.2)');g.addColorStop(1,'rgba(40,60,60,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);return new THREE.CanvasTexture(c);}
+  const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({map:makeRingTex(),side:THREE.DoubleSide,transparent:true,opacity:.85,depthWrite:false}));
+  ringMesh.rotation.x = Math.PI/2;
+  const ringGroup = new THREE.Group();
+  ringGroup.rotation.z = 1.706;
+  ringGroup.add(ringMesh);
+  scene.add(ringGroup);
+
+  // Stars
+  const sp=[];for(let i=0;i<1400;i++){const t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1),r=45+Math.random()*25;sp.push(r*Math.sin(p)*Math.cos(t),r*Math.sin(p)*Math.sin(t),r*Math.cos(p));}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.14,sizeAttenuation:true})));
+
+  let drag=false,px=0,py=0,vx=0,vy=0,rx=0,ry=0;
+  canvas.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;vx=vy=0;canvas.style.cursor='grabbing';},{passive:true});
+  canvas.addEventListener('mousemove',e=>{if(!drag)return;vx=(e.clientX-px)*.008;vy=(e.clientY-py)*.008;ry+=vx;rx+=vy;rx=Math.max(-1.2,Math.min(1.2,rx));px=e.clientX;py=e.clientY;},{passive:true});
+  canvas.addEventListener('mouseup',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('mouseleave',()=>{drag=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('touchstart',e=>{drag=true;px=e.touches[0].clientX;py=e.touches[0].clientY;vx=vy=0;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(!drag)return;vx=(e.touches[0].clientX-px)*.008;vy=(e.touches[0].clientY-py)*.008;ry+=vx;rx+=vy;rx=Math.max(-1.2,Math.min(1.2,rx));px=e.touches[0].clientX;py=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',()=>{drag=false;});
+
+  let f=0;
+  (function animate(){requestAnimationFrame(animate);f++;
+    if(!drag){vx*=.92;vy*=.92;ry+=vx;rx+=vy;if(Math.abs(vx)<.0004&&Math.abs(vy)<.0004){ry+=.0014;vx=vy=0;}}
+    planet.rotation.y=ry; planet.rotation.x=rx;
+    ringGroup.rotation.y=ry; ringGroup.rotation.x=rx;
+    planet.position.y=Math.sin(f*.006)*.008;
+    ringGroup.position.y=planet.position.y;
+    renderer.render(scene,camera);})();
+
+  window.addEventListener('resize',()=>{const s=Math.min(canvas.parentElement.clientWidth,500);canvas.style.width=s+'px';canvas.style.height=s+'px';renderer.setSize(s,s);});
+})();
+});
+</script>
+<script>
+  const bars=document.querySelectorAll('.atmo-bar-fill');
+  const targets=Array.from(bars).map(b=>b.style.width);
+  bars.forEach(b=>b.style.width='0');
+  new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){bars.forEach((b,i)=>b.style.width=targets[i]);}});},{threshold:.3}).observe(document.querySelector('.atmo-box')||document.querySelector('.info-box'));
+</script>
+</body>
+</html>

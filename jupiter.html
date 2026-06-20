@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Jupiter — Space Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0e0905;
+      --surface:  #130c06;
+      --card:     #1a1008;
+      --border:   #3a2010;
+      --accent:   #fb923c;
+      --accent2:  #fcd34d;
+      --jupiter:  #f97316;
+      --jupiter2: #fbbf24;
+      --text:     #fff0e0;
+      --muted:    #b89070;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Exo 2', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+    .back-btn {
+      position: fixed; top: 1rem; left: 1.5rem; z-index: 200;
+      display: inline-flex; align-items: center; gap: .45rem;
+      font-family: 'Orbitron', sans-serif; font-size: .72rem; letter-spacing: .08em;
+      color: var(--accent); text-decoration: none;
+      border: 1px solid var(--accent); border-radius: 6px;
+      padding: .45rem 1rem; transition: background .2s, color .2s;
+      background: rgba(14,9,5,.92); backdrop-filter: blur(14px); white-space: nowrap;
+    }
+    .back-btn:hover { background: var(--accent); color: #fff; }
+
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0.9rem 2rem;
+      background: rgba(14,9,5,.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .logo { font-family: 'Orbitron', sans-serif; font-size: .9rem; font-weight: 700; color: var(--text); text-decoration: none; }
+    nav .logo span { color: var(--accent); }
+
+    .hero {
+      min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
+      align-items: center; gap: 3rem; padding: 7rem 5vw 4rem;
+      position: relative; overflow: hidden;
+    }
+    .hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 60% 60% at 70% 50%,rgba(251,146,60,.07) 0%,transparent 70%); pointer-events:none; }
+    .hero-text { position: relative; z-index: 1; }
+    .planet-label { font-family:'Orbitron',sans-serif; font-size:.7rem; letter-spacing:.25em; color:var(--jupiter2); text-transform:uppercase; margin-bottom:.75rem; display:flex; align-items:center; gap:.5rem; }
+    .planet-label::before { content:''; width:24px; height:1px; background:var(--jupiter2); }
+    h1 { font-family:'Orbitron',sans-serif; font-size:clamp(2.8rem,6vw,5.5rem); font-weight:900; line-height:1.05; background:linear-gradient(135deg,#ffe0b0 20%,var(--jupiter2) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:1.25rem; }
+    .tagline { font-size:1.15rem; font-weight:300; color:var(--muted); line-height:1.7; max-width:480px; margin-bottom:2rem; }
+    .hero-badges { display:flex; gap:.6rem; flex-wrap:wrap; }
+    .badge { font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:.1em; padding:.35rem .9rem; border-radius:20px; border:1px solid; }
+    .badge-gas   { border-color:#a05020; color:#c07040; background:rgba(160,80,32,.08); }
+    .badge-giant { border-color:#806020; color:#a08040; background:rgba(128,96,32,.08); }
+    .badge-large { border-color:#604010; color:#806030; background:rgba(96,64,16,.08); }
+
+    .canvas-wrap { position:relative; display:flex; justify-content:center; align-items:center; }
+    #jupiter-canvas { display:block; width:100%; max-width:520px; height:auto; aspect-ratio:1; cursor:grab; border-radius:50%; filter:drop-shadow(0 0 70px rgba(251,146,60,.4)); }
+    #jupiter-canvas:active { cursor:grabbing; }
+    .canvas-hint { position:absolute; bottom:-2rem; left:50%; transform:translateX(-50%); font-size:.7rem; color:var(--muted); letter-spacing:.1em; display:flex; align-items:center; gap:.35rem; animation:fadeHint 3s ease 2s forwards; opacity:1; }
+    @keyframes fadeHint { to { opacity:0; } }
+    .scroll-cue { position:absolute; bottom:2rem; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:.4rem; color:var(--muted); font-size:.65rem; letter-spacing:.15em; animation:bounce 2s infinite; }
+    @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(6px);} }
+    .scroll-cue svg { opacity:.5; }
+
+    section { padding: 5rem 5vw; }
+    .section-label { font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:.25em; color:var(--accent); text-transform:uppercase; margin-bottom:.6rem; }
+    .section-title { font-family:'Orbitron',sans-serif; font-size:clamp(1.4rem,3vw,2.2rem); font-weight:700; color:var(--text); margin-bottom:2.5rem; }
+    .divider { width:48px; height:2px; background:linear-gradient(90deg,var(--jupiter2),transparent); margin-bottom:2.5rem; }
+
+    .quick-stats { background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:2.5rem 5vw; }
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    .stat-card { background:var(--card); padding:1.5rem 1.25rem; transition:background .2s; }
+    .stat-card:hover { background:#22140a; }
+    .stat-label { font-family:'Orbitron',sans-serif; font-size:.6rem; letter-spacing:.15em; color:var(--muted); text-transform:uppercase; margin-bottom:.5rem; }
+    .stat-value { font-family:'Orbitron',sans-serif; font-size:1.25rem; font-weight:700; color:var(--jupiter2); }
+    .stat-unit { font-family:'Exo 2',sans-serif; font-size:.7rem; color:var(--muted); margin-top:.2rem; }
+
+    .overview-grid { display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:start; }
+    .overview-text p { color:var(--muted); line-height:1.85; font-size:1rem; margin-bottom:1.2rem; }
+    .overview-text p:last-child { margin-bottom:0; }
+    .atmo-box { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.75rem; }
+    .atmo-title { font-family:'Orbitron',sans-serif; font-size:.75rem; letter-spacing:.15em; color:var(--jupiter2); margin-bottom:1.2rem; text-transform:uppercase; }
+    .atmo-bar-wrap { margin-bottom:1rem; }
+    .atmo-bar-label { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-bottom:.35rem; }
+    .atmo-bar-bg { height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+    .atmo-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--jupiter2),var(--accent)); transition:width 1.2s cubic-bezier(.22,.61,.36,1); }
+    .atmo-note { font-size:.8rem; color:var(--muted); line-height:1.6; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); }
+
+    .grs-section { background:var(--surface); }
+    .grs-grid { display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:start; }
+    .grs-text p { color:var(--muted); line-height:1.85; font-size:1rem; margin-bottom:1.2rem; }
+    .grs-text p:last-child { margin-bottom:0; }
+    .grs-facts { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.75rem; }
+    .grs-fact { display:flex; gap:1rem; align-items:flex-start; margin-bottom:1.4rem; }
+    .grs-fact:last-child { margin-bottom:0; }
+    .grs-icon { font-size:1.4rem; flex-shrink:0; width:2.4rem; text-align:center; }
+    .grs-label { font-family:'Orbitron',sans-serif; font-size:.7rem; letter-spacing:.08em; color:var(--jupiter); margin-bottom:.25rem; }
+    .grs-desc { font-size:.85rem; color:var(--muted); line-height:1.6; }
+
+    .moons-intro { color:var(--muted); line-height:1.85; font-size:1rem; max-width:720px; margin-bottom:2.5rem; }
+    .moons-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1.5rem; }
+    .moon-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.75rem; transition:border-color .2s,transform .2s; }
+    .moon-card:hover { border-color:var(--jupiter2); transform:translateY(-3px); }
+    .moon-icon { font-size:2rem; margin-bottom:.75rem; }
+    .moon-name { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; color:var(--jupiter2); margin-bottom:.25rem; }
+    .moon-rank { font-size:.75rem; color:var(--muted); margin-bottom:1rem; letter-spacing:.06em; }
+    .moon-stat-row { display:flex; justify-content:space-between; padding:.45rem 0; border-bottom:1px solid var(--border); font-size:.82rem; }
+    .moon-stat-row:last-of-type { border-bottom:none; }
+    .moon-stat-label { color:var(--muted); }
+    .moon-stat-val { color:var(--text); font-weight:600; }
+    .moon-desc { font-size:.85rem; color:var(--muted); line-height:1.65; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); }
+
+    .temp-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; }
+    .temp-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:2rem 1.5rem; text-align:center; position:relative; overflow:hidden; }
+    .temp-card::before { content:''; position:absolute; inset:0; opacity:.04; }
+    .temp-card.hot::before  { background:radial-gradient(circle at 50% 0%,#ff8844 0%,transparent 70%); opacity:.06; }
+    .temp-card.avg::before  { background:radial-gradient(circle at 50% 50%,var(--jupiter2) 0%,transparent 70%); }
+    .temp-card.cold::before { background:radial-gradient(circle at 50% 100%,#88aaff 0%,transparent 70%); opacity:.05; }
+    .temp-icon { font-size:2rem; margin-bottom:.75rem; }
+    .temp-label { font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:.15em; color:var(--muted); text-transform:uppercase; margin-bottom:.5rem; }
+    .temp-val { font-family:'Orbitron',sans-serif; font-size:2rem; font-weight:900; }
+    .hot  .temp-val { color:#ff8855; }
+    .avg  .temp-val { color:var(--jupiter2); }
+    .cold .temp-val { color:#aaccff; }
+    .temp-desc { font-size:.8rem; color:var(--muted); margin-top:.5rem; line-height:1.5; }
+
+    .timeline-section { background:var(--surface); }
+    .timeline { position:relative; padding-left:2rem; }
+    .timeline::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:linear-gradient(180deg,var(--jupiter2) 0%,var(--accent) 60%,transparent 100%); }
+    .tl-item { position:relative; margin-bottom:2.5rem; padding-left:1.5rem; }
+    .tl-item:last-child { margin-bottom:0; }
+    .tl-dot { position:absolute; left:-2rem; top:.35rem; width:14px; height:14px; border-radius:50%; background:var(--jupiter2); border:3px solid var(--bg); box-shadow:0 0 0 1px var(--jupiter2); }
+    .tl-year { font-family:'Orbitron',sans-serif; font-size:.7rem; color:var(--jupiter2); letter-spacing:.1em; margin-bottom:.25rem; }
+    .tl-mission { font-family:'Orbitron',sans-serif; font-size:.95rem; font-weight:700; color:var(--text); margin-bottom:.4rem; }
+    .tl-desc { font-size:.9rem; color:var(--muted); line-height:1.65; }
+
+    .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+    .compare-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.75rem; }
+    .compare-planet-name { font-family:'Orbitron',sans-serif; font-size:.95rem; font-weight:700; margin-bottom:1.25rem; }
+    .compare-planet-name.jup-name   { color:var(--jupiter2); }
+    .compare-planet-name.earth-name { color:#4fc3f7; }
+    .compare-row { display:flex; justify-content:space-between; align-items:center; padding:.6rem 0; border-bottom:1px solid var(--border); font-size:.85rem; }
+    .compare-row:last-child { border-bottom:none; }
+    .compare-row-label { color:var(--muted); }
+    .compare-row-val   { font-weight:600; color:var(--text); }
+
+    .facts-section { background:var(--surface); }
+    .facts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.25rem; }
+    .fact-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; display:flex; gap:1rem; align-items:flex-start; transition:border-color .2s,transform .2s; }
+    .fact-card:hover { border-color:var(--jupiter2); transform:translateY(-3px); }
+    .fact-num { font-family:'Orbitron',sans-serif; font-size:1.4rem; font-weight:900; color:var(--jupiter2); opacity:.4; line-height:1; flex-shrink:0; min-width:2rem; }
+    .fact-text { font-size:.9rem; color:var(--muted); line-height:1.7; }
+    .fact-text strong { color:var(--text); }
+
+    footer { background:var(--surface); border-top:1px solid var(--border); padding:2.5rem 5vw; display:flex; flex-direction:column; align-items:center; gap:1rem; text-align:center; }
+    .footer-logo { font-family:'Orbitron',sans-serif; font-size:1rem; font-weight:700; }
+    .footer-logo span { color:var(--accent); }
+    .footer-links { display:flex; gap:2rem; flex-wrap:wrap; justify-content:center; }
+    .footer-links a { font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:.1em; color:var(--muted); text-decoration:none; transition:color .2s; }
+    .footer-links a:hover { color:var(--accent); }
+    .footer-copy { font-size:.8rem; color:var(--muted); opacity:.6; }
+
+    @media (max-width:860px) {
+      .hero { grid-template-columns:1fr; padding-top:6rem; }
+      #jupiter-canvas { max-width:320px; }
+      .overview-grid { grid-template-columns:1fr; }
+      .temp-grid     { grid-template-columns:1fr; }
+      .compare-grid  { grid-template-columns:1fr; }
+      .grs-grid      { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<a href="planets.html" class="back-btn">← Planets</a>
+<nav><a href="index.html" class="logo">Space<span>Explorer</span></a></nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-text">
+    <div class="planet-label">Fifth Planet from the Sun</div>
+    <h1>Jupiter</h1>
+    <p class="tagline">The king of the solar system — a colossal ball of gas twice as massive as all other planets combined, with a storm that has raged for centuries and 95 known moons.</p>
+    <div class="hero-badges">
+      <span class="badge badge-gas">Gas Giant</span>
+      <span class="badge badge-giant">Outer Solar System</span>
+      <span class="badge badge-large">Largest Planet</span>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="jupiter-canvas"></canvas>
+    <div class="canvas-hint"><span style="font-size:.9rem">🖱</span> Drag to rotate freely</div>
+  </div>
+  <div class="scroll-cue">
+    <span>SCROLL</span>
+    <svg width="14" height="20" viewBox="0 0 14 20" fill="none"><path d="M7 1v18M1 13l6 6 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </div>
+</section>
+
+<!-- QUICK STATS -->
+<div class="quick-stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Diameter</div><div class="stat-value">139,820</div><div class="stat-unit">km</div></div>
+    <div class="stat-card"><div class="stat-label">Mass</div><div class="stat-value">1.90 ×10²⁷</div><div class="stat-unit">kg (318× Earth)</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Period</div><div class="stat-value">11.86</div><div class="stat-unit">Earth years</div></div>
+    <div class="stat-card"><div class="stat-label">Day Length</div><div class="stat-value">9h 56m</div><div class="stat-unit">fastest in solar system</div></div>
+    <div class="stat-card"><div class="stat-label">Distance from Sun</div><div class="stat-value">778.5M</div><div class="stat-unit">km (avg)</div></div>
+    <div class="stat-card"><div class="stat-label">Orbital Speed</div><div class="stat-value">13.1</div><div class="stat-unit">km/s</div></div>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="section-label">Overview</div>
+  <div class="section-title">King of the Solar System</div>
+  <div class="divider"></div>
+  <div class="overview-grid">
+    <div class="overview-text">
+      <p>Jupiter is the fifth planet from the Sun and by far the largest in the solar system. With a mass more than twice that of all other planets combined, it is a true giant — a world so vast that over 1,300 Earths could fit inside it.</p>
+      <p>Unlike the rocky inner planets, Jupiter has no solid surface. It is composed primarily of hydrogen and helium, transitioning gradually from a gaseous outer atmosphere into a dense, crushing interior where hydrogen is compressed into a metallic liquid state at depths of roughly 40,000 km.</p>
+      <p>Jupiter's rapid rotation — completing a full day in under 10 hours — drives the planet's iconic banded appearance. The alternating light zones and dark belts are vast jet streams of rising and descending gas, circling the planet at different latitudes and producing the turbulent, swirling storms visible from Earth.</p>
+      <p>Despite having no solid surface, Jupiter radiates significantly more heat than it receives from the Sun — residual energy from its gravitational contraction during formation, still slowly escaping 4.5 billion years later.</p>
+    </div>
+    <div class="atmo-box">
+      <div class="atmo-title">Atmospheric Composition</div>
+      <div class="atmo-bar-wrap">
+        <div class="atmo-bar-label"><span>Hydrogen (H₂)</span><span>89.8%</span></div>
+        <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:89.8%"></div></div>
+      </div>
+      <div class="atmo-bar-wrap">
+        <div class="atmo-bar-label"><span>Helium (He)</span><span>10.2%</span></div>
+        <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:10.2%"></div></div>
+      </div>
+      <div class="atmo-bar-wrap">
+        <div class="atmo-bar-label"><span>Methane (CH₄)</span><span>0.3%</span></div>
+        <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.3%"></div></div>
+      </div>
+      <div class="atmo-bar-wrap">
+        <div class="atmo-bar-label"><span>Ammonia (NH₃)</span><span>0.026%</span></div>
+        <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.026%"></div></div>
+      </div>
+      <div class="atmo-bar-wrap">
+        <div class="atmo-bar-label"><span>Water vapour (H₂O)</span><span>0.004%</span></div>
+        <div class="atmo-bar-bg"><div class="atmo-bar-fill" style="width:0.004%"></div></div>
+      </div>
+      <div class="atmo-note">Trace amounts of ethane, hydrogen sulphide, neon, oxygen, phosphine, and sulphur also detected. Composition measured at the cloud layer; interior proportions differ significantly.</div>
+    </div>
+  </div>
+</section>
+
+<!-- GREAT RED SPOT -->
+<section class="grs-section" id="grs">
+  <div class="section-label">The Great Storm</div>
+  <div class="section-title">The Great Red Spot</div>
+  <div class="divider"></div>
+  <div class="grs-grid">
+    <div class="grs-text">
+      <p>The Great Red Spot is Jupiter's most iconic feature — an enormous anticyclonic storm that has been continuously observed since the 17th century, making it the longest-lived known storm in the solar system.</p>
+      <p>At its peak, the storm was large enough to swallow three Earths. Though it has been gradually shrinking over the past century, it still measures roughly 16,350 km across — wider than Earth's diameter — and shows no sign of dissipating entirely.</p>
+      <p>Wind speeds within the storm reach up to 432 km/h at its outer edges, while the interior rotates more slowly. The red colouration is thought to result from complex organic molecules or sulphur compounds churned up from deeper in the atmosphere, though the precise chemistry remains an active area of research.</p>
+      <p>Juno spacecraft data has revealed that the storm extends far deeper into Jupiter's atmosphere than previously thought — the roots plunge at least 500 km below the visible cloud tops, driven by heat escaping from the planet's interior.</p>
+    </div>
+    <div class="grs-facts">
+      <div class="grs-fact">
+        <div class="grs-icon">🌀</div>
+        <div>
+          <div class="grs-label">Current Size</div>
+          <div class="grs-desc">Approximately 16,350 km wide — wider than Earth's diameter. It has shrunk from over 40,000 km across in the 19th century.</div>
+        </div>
+      </div>
+      <div class="grs-fact">
+        <div class="grs-icon">💨</div>
+        <div>
+          <div class="grs-label">Wind Speed</div>
+          <div class="grs-desc">Outer edge winds reach 432 km/h. The storm rotates counter-clockwise (anticyclonic) completing one rotation every 4–6 days.</div>
+        </div>
+      </div>
+      <div class="grs-fact">
+        <div class="grs-icon">📅</div>
+        <div>
+          <div class="grs-label">Age</div>
+          <div class="grs-desc">Observed continuously since at least 1831, and possibly since 1665. The storm may be over 350 years old.</div>
+        </div>
+      </div>
+      <div class="grs-fact">
+        <div class="grs-icon">🔭</div>
+        <div>
+          <div class="grs-label">Depth</div>
+          <div class="grs-desc">Juno data (2021) revealed the storm's roots extend at least 500 km below the cloud tops — far deeper than expected.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GALILEAN MOONS -->
+<section id="moons">
+  <div class="section-label">Natural Satellites</div>
+  <div class="section-title">The Galilean Moons</div>
+  <div class="divider"></div>
+  <p class="moons-intro">Jupiter has 95 confirmed moons — more than any other planet. The four largest, discovered by Galileo Galilei in 1610, are worlds unto themselves: large enough to be classified as dwarf planets if they orbited the Sun directly, and each geologically distinct.</p>
+  <div class="moons-grid">
+    <div class="moon-card">
+      <div class="moon-icon">🟠</div>
+      <div class="moon-name">Io</div>
+      <div class="moon-rank">Innermost Galilean Moon</div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">3,643 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">1.77 days</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Surface Temp</span><span class="moon-stat-val">−143°C avg</span></div>
+      <div class="moon-desc">The most volcanically active body in the solar system. Gravitational tidal forces from Jupiter and the other Galilean moons flex Io's interior, generating intense heat that drives over 400 active volcanoes. Its surface is constantly being resurfaced by lava flows.</div>
+    </div>
+    <div class="moon-card">
+      <div class="moon-icon">🔵</div>
+      <div class="moon-name">Europa</div>
+      <div class="moon-rank">Second Galilean Moon</div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">3,122 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">3.55 days</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Ocean Depth</span><span class="moon-stat-val">~100 km</span></div>
+      <div class="moon-desc">Europa's icy surface conceals a vast liquid water ocean estimated to contain twice as much water as all of Earth's oceans combined. It is considered one of the most promising candidates for extraterrestrial life in the solar system. NASA's Europa Clipper is en route.</div>
+    </div>
+    <div class="moon-card">
+      <div class="moon-icon">🟤</div>
+      <div class="moon-name">Ganymede</div>
+      <div class="moon-rank">Largest Moon in the Solar System</div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">5,268 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">7.15 days</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Feature</span><span class="moon-stat-val">Own magnetosphere</span></div>
+      <div class="moon-desc">Larger than Mercury, Ganymede is the only moon in the solar system with its own magnetic field — producing aurorae near its poles. It also harbours a subsurface saltwater ocean beneath a thick ice crust. ESA's JUICE mission will enter orbit around Ganymede in 2034.</div>
+    </div>
+    <div class="moon-card">
+      <div class="moon-icon">⚫</div>
+      <div class="moon-name">Callisto</div>
+      <div class="moon-rank">Outermost Galilean Moon</div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Diameter</span><span class="moon-stat-val">4,821 km</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Orbital Period</span><span class="moon-stat-val">16.69 days</span></div>
+      <div class="moon-stat-row"><span class="moon-stat-label">Surface</span><span class="moon-stat-val">Most cratered body</span></div>
+      <div class="moon-desc">Callisto has the most heavily cratered surface in the solar system, preserving a 4-billion-year record of impacts. Unlike the other Galilean moons, it shows little sign of internal geological activity, suggesting its interior never fully differentiated. It may also harbour a subsurface ocean.</div>
+    </div>
+  </div>
+</section>
+
+<!-- TEMPERATURES -->
+<section id="temperatures" style="background:var(--surface);">
+  <div class="section-label">Thermal Profile</div>
+  <div class="section-title">Temperature Extremes</div>
+  <div class="divider"></div>
+  <div class="temp-grid">
+    <div class="temp-card hot">
+      <div class="temp-icon">🔥</div>
+      <div class="temp-label">Core Temperature</div>
+      <div class="temp-val">24,000°C</div>
+      <div class="temp-desc">Jupiter's core reaches temperatures hotter than the Sun's surface, compressed by immense gravitational pressure.</div>
+    </div>
+    <div class="temp-card avg">
+      <div class="temp-icon">☁️</div>
+      <div class="temp-label">Cloud Top Temp</div>
+      <div class="temp-val">−108°C</div>
+      <div class="temp-desc">The visible cloud layer sits at roughly −108°C, where ammonia ice crystals form the uppermost clouds.</div>
+    </div>
+    <div class="temp-card cold">
+      <div class="temp-icon">❄️</div>
+      <div class="temp-label">Stratosphere</div>
+      <div class="temp-val">−160°C</div>
+      <div class="temp-desc">Above the cloud tops, the stratosphere drops to −160°C before rising again into the thermosphere.</div>
+    </div>
+  </div>
+</section>
+
+<!-- MISSIONS TIMELINE -->
+<section class="timeline-section" id="missions">
+  <div class="section-label">Exploration History</div>
+  <div class="section-title">Missions to Jupiter</div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1973</div>
+      <div class="tl-mission">Pioneer 10 — NASA</div>
+      <div class="tl-desc">The first spacecraft to fly through the asteroid belt and reach Jupiter. Pioneer 10 returned the first close-up images of Jupiter and measured its radiation belts, magnetic field, and atmosphere, paving the way for all future missions.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1974</div>
+      <div class="tl-mission">Pioneer 11 — NASA</div>
+      <div class="tl-desc">Following Pioneer 10, Pioneer 11 used Jupiter's gravity to swing toward Saturn. It provided additional data on the Jovian magnetic field and discovered that Jupiter's polar regions are significantly hotter than models had predicted.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1979</div>
+      <div class="tl-mission">Voyager 1 &amp; 2 — NASA</div>
+      <div class="tl-desc">The twin Voyagers transformed our understanding of Jupiter in one flyby each. They discovered Jupiter's faint ring system, observed active volcanoes on Io for the first time, and returned thousands of images showing the intricate detail of the cloud bands and the Great Red Spot.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">1995 – 2003</div>
+      <div class="tl-mission">Galileo — NASA</div>
+      <div class="tl-desc">The first spacecraft to orbit Jupiter, spending eight years studying the planet and its moons in detail. Galileo released a probe into Jupiter's atmosphere and gathered strong evidence for a subsurface ocean on Europa — one of the most significant discoveries in planetary science.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2016 – present</div>
+      <div class="tl-mission">Juno — NASA</div>
+      <div class="tl-desc">Juno entered Jupiter's polar orbit in July 2016, studying the planet's magnetic field, interior structure, and atmosphere from an unprecedented polar perspective. Its stunning imagery of Jupiter's poles — chaotic cyclone clusters unlike anything seen before — has completely reshaped our view of the planet. Mission extended through 2025.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2023 – (arriving 2031)</div>
+      <div class="tl-mission">JUICE — ESA</div>
+      <div class="tl-desc">The Jupiter Icy Moons Explorer launched in April 2023 and will arrive in 2031 to study Ganymede, Callisto, and Europa — focusing on their potential to harbour habitable environments. It will ultimately enter orbit around Ganymede, the first mission to orbit a moon other than our own.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-year">2024 – (arriving 2030)</div>
+      <div class="tl-mission">Europa Clipper — NASA</div>
+      <div class="tl-desc">Launched in October 2024, Europa Clipper will perform 49 flybys of Europa to assess whether its subsurface ocean could support life. It carries instruments to analyse the moon's ice shell, ocean chemistry, and geology in the most detailed survey of another world's habitability ever attempted.</div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section class="compare-section" id="comparison">
+  <div class="section-label">Comparison</div>
+  <div class="section-title">Jupiter vs Earth</div>
+  <div class="divider"></div>
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="compare-planet-name jup-name">♃ Jupiter</div>
+      <div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">139,820 km</span></div>
+      <div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">1.90 × 10²⁷ kg</span></div>
+      <div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">24.79 m/s²</span></div>
+      <div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">9h 56m</span></div>
+      <div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">11.86 Earth years</span></div>
+      <div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">95</span></div>
+      <div class="compare-row"><span class="compare-row-label">Type</span><span class="compare-row-val">Gas Giant</span></div>
+      <div class="compare-row"><span class="compare-row-label">Solid Surface</span><span class="compare-row-val">None</span></div>
+    </div>
+    <div class="compare-card">
+      <div class="compare-planet-name earth-name">🌍 Earth</div>
+      <div class="compare-row"><span class="compare-row-label">Diameter</span><span class="compare-row-val">12,742 km</span></div>
+      <div class="compare-row"><span class="compare-row-label">Mass</span><span class="compare-row-val">5.97 × 10²⁴ kg</span></div>
+      <div class="compare-row"><span class="compare-row-label">Gravity</span><span class="compare-row-val">9.81 m/s²</span></div>
+      <div class="compare-row"><span class="compare-row-label">Day Length</span><span class="compare-row-val">24 hours</span></div>
+      <div class="compare-row"><span class="compare-row-label">Year Length</span><span class="compare-row-val">365.25 days</span></div>
+      <div class="compare-row"><span class="compare-row-label">Moons</span><span class="compare-row-val">1</span></div>
+      <div class="compare-row"><span class="compare-row-label">Type</span><span class="compare-row-val">Rocky Planet</span></div>
+      <div class="compare-row"><span class="compare-row-label">Solid Surface</span><span class="compare-row-val">Yes</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FUN FACTS -->
+<section class="facts-section" id="facts">
+  <div class="section-label">Did You Know?</div>
+  <div class="section-title">Fun Facts</div>
+  <div class="divider"></div>
+  <div class="facts-grid">
+    <div class="fact-card"><div class="fact-num">01</div><div class="fact-text"><strong>Jupiter could fit 1,300 Earths inside it.</strong> Its volume is so enormous that over 1,300 Earth-sized planets could fit within it. Its mass is 318 times Earth's — more than all other planets in the solar system combined twice over.</div></div>
+    <div class="fact-card"><div class="fact-num">02</div><div class="fact-text"><strong>Fastest rotation in the solar system.</strong> Despite being the largest planet, Jupiter completes a full rotation in under 10 hours — the fastest of any planet. This extreme spin causes its equatorial diameter to be 9,275 km wider than its polar diameter.</div></div>
+    <div class="fact-card"><div class="fact-num">03</div><div class="fact-text"><strong>Jupiter radiates more heat than it receives.</strong> The planet emits about 1.7 times more energy than it receives from the Sun — leftover heat from its formation 4.5 billion years ago, still slowly radiating out from the compressed interior.</div></div>
+    <div class="fact-card"><div class="fact-num">04</div><div class="fact-text"><strong>It has a ring system.</strong> Jupiter has a faint ring system discovered by the Voyager 1 spacecraft in 1979. Unlike Saturn's icy rings, Jupiter's rings are made of dark dust particles ejected by impacts on its inner moons, making them almost invisible from Earth.</div></div>
+    <div class="fact-card"><div class="fact-num">05</div><div class="fact-text"><strong>Lightning on Jupiter is intense.</strong> Juno detected lightning flashes on Jupiter far more powerful and frequent than Earth's — concentrated near the poles rather than the equator, driven by water-ice convection deep in the atmosphere.</div></div>
+    <div class="fact-card"><div class="fact-num">06</div><div class="fact-text"><strong>The solar system's shield.</strong> Jupiter's gravity regularly deflects or captures comets and asteroids heading for the inner solar system. Without Jupiter acting as a gravitational buffer, Earth would be struck by large impactors far more frequently.</div></div>
+    <div class="fact-card"><div class="fact-num">07</div><div class="fact-text"><strong>95 known moons — and counting.</strong> Jupiter has the most moons of any planet — 95 confirmed as of 2024. Most are small, irregular captured objects. The four Galilean moons alone are large enough to be classified as dwarf planets if they orbited the Sun directly.</div></div>
+    <div class="fact-card"><div class="fact-num">08</div><div class="fact-text"><strong>Metallic hydrogen interior.</strong> At depths of around 40,000 km, the pressure inside Jupiter is so extreme that hydrogen is compressed into a metallic state — behaving like a liquid metal and conducting electricity. This metallic hydrogen layer is responsible for Jupiter's enormous magnetic field, 14 times stronger than Earth's.</div></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Space<span>Explorer</span></div>
+  <nav class="footer-links">
+    <a href="index.html">Home</a>
+    <a href="planets.html">Planets</a>
+    <a href="stars.html">Stars</a>
+    <a href="facts.html">Facts</a>
+  </nav>
+  <p class="footer-copy">© 2025 Space Explorer — Data sourced from NASA &amp; ESA</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+window.addEventListener('load', function () {
+(function () {
+  const canvas = document.getElementById('jupiter-canvas');
+  const wrap   = canvas.parentElement;
+  const S      = Math.min(wrap.clientWidth || 520, 520);
+  canvas.style.width  = S + 'px';
+  canvas.style.height = S + 'px';
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(S, S);
+  renderer.setClearColor(0x000000, 0);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 2.8);
+
+  const sun = new THREE.DirectionalLight(0xfff8e8, 1.8);
+  sun.position.set(5, 2, 3); scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x201005, 0.4));
+  const fill2 = new THREE.DirectionalLight(0x602010, 0.25);
+  fill2.position.set(-3, -1, -2); scene.add(fill2);
+
+  function makeJupiterTexture() {
+    const size = 1024;
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#c8884a'; ctx.fillRect(0, 0, size, size);
+
+    const bands = [
+      { y:0,    h:60,  col:'#8a4820', alpha:.7 },
+      { y:60,   h:40,  col:'#e8c080', alpha:.5 },
+      { y:100,  h:50,  col:'#a05828', alpha:.65 },
+      { y:150,  h:35,  col:'#d4a060', alpha:.45 },
+      { y:185,  h:70,  col:'#7a3818', alpha:.7 },
+      { y:255,  h:45,  col:'#e0b870', alpha:.5 },
+      { y:300,  h:55,  col:'#904020', alpha:.65 },
+      { y:355,  h:40,  col:'#c89050', alpha:.4 },
+      { y:395,  h:80,  col:'#6a3010', alpha:.72 },
+      { y:475,  h:40,  col:'#dab068', alpha:.45 },
+      { y:515,  h:60,  col:'#8a3820', alpha:.65 },
+      { y:575,  h:35,  col:'#c89858', alpha:.4 },
+      { y:610,  h:65,  col:'#7a3818', alpha:.68 },
+      { y:675,  h:45,  col:'#d4a860', alpha:.48 },
+      { y:720,  h:55,  col:'#9a4828', alpha:.6 },
+      { y:775,  h:40,  col:'#c08848', alpha:.42 },
+      { y:815,  h:80,  col:'#6a2810', alpha:.7 },
+      { y:895,  h:65,  col:'#b87840', alpha:.5 },
+      { y:960,  h:64,  col:'#7a3010', alpha:.65 },
+    ];
+
+    bands.forEach(b => {
+      ctx.fillStyle = `rgba(${parseInt(b.col.slice(1,3),16)},${parseInt(b.col.slice(3,5),16)},${parseInt(b.col.slice(5,7),16)},${b.alpha})`;
+      ctx.fillRect(0, b.y, size, b.h);
+    });
+
+    const rng = s => { let v=s; return ()=>{ v=(v*1664525+1013904223)&0xffffffff; return (v>>>0)/0xffffffff; }; };
+    const r1 = rng(29);
+    bands.forEach(b => {
+      ctx.beginPath(); ctx.moveTo(0, b.y);
+      for (let x=0; x<=size; x+=8) {
+        const wave = Math.sin(x*.018 + r1()*2)*6 + (r1()-.5)*4;
+        ctx.lineTo(x, b.y + wave);
+      }
+      ctx.lineTo(size, b.y); ctx.closePath();
+      ctx.fillStyle = `rgba(255,200,120,0.06)`; ctx.fill();
+    });
+
+    const grsX = size * 0.58, grsY = size * 0.58;
+    const grsGrad = ctx.createRadialGradient(grsX, grsY, 0, grsX, grsY, 70);
+    grsGrad.addColorStop(0,   'rgba(160,40,10,0.85)');
+    grsGrad.addColorStop(0.4, 'rgba(200,70,20,0.7)');
+    grsGrad.addColorStop(0.7, 'rgba(180,80,30,0.4)');
+    grsGrad.addColorStop(1,   'rgba(180,80,30,0)');
+    ctx.save(); ctx.translate(grsX, grsY); ctx.scale(1.6, 1);
+    ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI*2);
+    ctx.fillStyle = grsGrad; ctx.fill();
+    const grsCore = ctx.createRadialGradient(0, 0, 0, 0, 0, 25);
+    grsCore.addColorStop(0, 'rgba(240,120,60,0.6)');
+    grsCore.addColorStop(1, 'rgba(240,120,60,0)');
+    ctx.fillStyle = grsCore; ctx.fill(); ctx.restore();
+
+    const r2 = rng(43);
+    for (let i = 0; i < 8; i++) {
+      const ox = r2()*size, oy = r2()*size, or2 = r2()*18+6;
+      const sg = ctx.createRadialGradient(ox,oy,0,ox,oy,or2);
+      sg.addColorStop(0,'rgba(255,240,200,0.3)'); sg.addColorStop(1,'rgba(255,240,200,0)');
+      ctx.save(); ctx.translate(ox,oy); ctx.scale(1.4,1);
+      ctx.beginPath(); ctx.arc(0,0,or2,0,Math.PI*2); ctx.fillStyle=sg; ctx.fill(); ctx.restore();
+    }
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 64, 64),
+    new THREE.MeshStandardMaterial({ map: makeJupiterTexture(), roughness: 0.6, metalness: 0.0, color: new THREE.Color(0xffe8c8) })
+  );
+  mesh.rotation.z = 0.054;
+  mesh.scale.set(1.065, 1.0, 1.065);
+  scene.add(mesh);
+
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.07,32,32), new THREE.MeshBasicMaterial({color:0xe08030,transparent:true,opacity:.07,side:THREE.BackSide})));
+
+  const sp=[]; for(let i=0;i<1200;i++){const t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1),r=40+Math.random()*20;sp.push(r*Math.sin(p)*Math.cos(t),r*Math.sin(p)*Math.sin(t),r*Math.cos(p));}
+  const sg2=new THREE.BufferGeometry(); sg2.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg2,new THREE.PointsMaterial({color:0xffffff,size:.12,sizeAttenuation:true})));
+
+  let isDragging=false,prevX=0,prevY=0,velX=0,velY=0,rotX=0,rotY=0;
+  canvas.addEventListener('mousedown',e=>{isDragging=true;prevX=e.clientX;prevY=e.clientY;velX=velY=0;canvas.style.cursor='grabbing';},{passive:true});
+  canvas.addEventListener('mousemove',e=>{if(!isDragging)return;velX=(e.clientX-prevX)*.008;velY=(e.clientY-prevY)*.008;rotY+=velX;rotX+=velY;rotX=Math.max(-Math.PI*.47,Math.min(Math.PI*.47,rotX));prevX=e.clientX;prevY=e.clientY;},{passive:true});
+  canvas.addEventListener('mouseup',()=>{isDragging=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('mouseleave',()=>{isDragging=false;canvas.style.cursor='grab';});
+  canvas.addEventListener('touchstart',e=>{isDragging=true;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;velX=velY=0;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(!isDragging)return;velX=(e.touches[0].clientX-prevX)*.008;velY=(e.touches[0].clientY-prevY)*.008;rotY+=velX;rotX+=velY;rotX=Math.max(-Math.PI*.47,Math.min(Math.PI*.47,rotX));prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDragging=false;});
+
+  let frame=0;
+  (function animate(){requestAnimationFrame(animate);frame++;
+    if(!isDragging){velX*=.92;velY*=.92;rotY+=velX;rotX+=velY;if(Math.abs(velX)<.0005&&Math.abs(velY)<.0005){rotY+=.0018;velX=velY=0;}}
+    mesh.rotation.x=rotX; mesh.rotation.y=rotY;
+    mesh.position.y=Math.sin(frame*.006)*.008;
+    renderer.render(scene,camera);})();
+
+  window.addEventListener('resize',()=>{
+    const s=Math.min(canvas.parentElement.clientWidth,520);
+    canvas.style.width=s+'px'; canvas.style.height=s+'px';
+    renderer.setSize(s,s);
+  });
+})();
+}); // end window.onload
+</script>
+<script>
+  const bars=document.querySelectorAll('.atmo-bar-fill');
+  const targets=Array.from(bars).map(b=>b.style.width);
+  bars.forEach(b=>b.style.width='0');
+  new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){bars.forEach((b,i)=>b.style.width=targets[i]);}});},{threshold:.3}).observe(document.querySelector('.atmo-box'));
+</script>
+</body>
+</html>

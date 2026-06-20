@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Space Explorer</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      #star-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+      /* Override the opaque body and hero backgrounds */
+      body {
+        background-color: transparent !important;
+      }
+      .hero {
+        background: transparent !important;
+        position: relative;
+        z-index: 1;
+      }
+      .navbar {
+        position: sticky;
+        z-index: 100;
+      }
+    </style>
+  </head>
+  <body>
+
+    <canvas id="star-bg"></canvas>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+      <div class="nav-logo">🚀 Space Explorer</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="planets.html">Planets</a></li>
+        <li><a href="stars.html">Stars & Galaxies</a></li>
+        <li><a href="facts.html">Fun Facts</a></li>
+      </ul>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="hero">
+      <div class="hero-content">
+        <h1>Explore The <span class="highlight">Universe</span></h1>
+        <p>Journey through planets, stars, galaxies and the mysteries of deep space.</p>
+        <a href="planets.html" class="btn">Start Exploring →</a>
+      </div>
+    </section>
+
+    <script src="script.js"></script>
+    <script>
+    (function(){
+      const c = document.getElementById('star-bg');
+      const ctx = c.getContext('2d');
+      let W, H, stars = [];
+      function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+      resize();
+      window.addEventListener('resize', resize);
+      for (let i = 0; i < 500; i++) {
+        stars.push({
+          x: Math.random(), y: Math.random(),
+          r: Math.random() * 1.4 + .2,
+          speed: Math.random() * .00015 + .00005,
+          phase: Math.random() * Math.PI * 2,
+          color: ['#ffffff','#ffe8c0','#c0d0ff','#ffd0ff'][Math.floor(Math.random() * 4)]
+        });
+      }
+      let frame = 0;
+      function draw() {
+        requestAnimationFrame(draw);
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, W, H);
+        // Subtle radial gradient like the original hero bg
+        const grad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W * 0.6);
+        grad.addColorStop(0, 'rgba(26,5,51,0.7)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+        frame++;
+        stars.forEach(s => {
+          const alpha = .3 + .7 * (.5 + .5 * Math.sin(frame * s.speed * 300 + s.phase));
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = alpha;
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+      draw();
+    })();
+    </script>
+  </body>
+</html>
